@@ -237,6 +237,9 @@ func (a *app) register(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	result := loginResult{}
 	err = mutation(ctx, a.db, func(tx *sql.Tx) error {
+		if err := checkPreviousName(ctx, tx, c.Username, id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO users(id,username,password_hash) VALUES(?,?,?)", id, c.Username, hash); err != nil {
 			if unique(err) {
 				return conflict("用户名已被使用。")
@@ -284,6 +287,14 @@ func (a *app) login(w http.ResponseWriter, r *http.Request) error {
 	}
 	result := loginResult{}
 	err = mutation(ctx, a.db, func(tx *sql.Tx) error {
+		// A password or username change may have committed during verification.
+		var current bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND username=? AND password_hash=?)", id, c.Username, hash).Scan(&current); err != nil {
+			return err
+		}
+		if !current {
+			return invalid
+		}
 		if c.GuestToken != "" {
 			if err := mergeGuest(ctx, tx, id, c.GuestToken); err != nil {
 				return err
@@ -522,4 +533,104 @@ func readRows[T any](ctx context.Context, q rowsQuery, query string, scan func(*
 		items = append(items, value)
 	}
 	return items, rows.Err()
+}
+
+func checkPreviousName(ctx context.Context, tx *sql.Tx, name, id string) error {
+	var taken bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM previous_usernames WHERE username=? AND user_id<>?)", name, id).Scan(&taken); err != nil {
+		return err
+	}
+	if taken {
+		return conflict("用户名已被使用。")
+	}
+	return nil
+}
+
+func (a *app) changeCredentials(w http.ResponseWriter, r *http.Request, u user) error {
+	if u.Role == "guest" {
+		return denied()
+	}
+	var input struct {
+		CurrentPassword string  `json:"currentPassword"`
+		Username        *string `json:"username"`
+		NewPassword     *string `json:"newPassword"`
+	}
+	if err := decode(w, r, &input); err != nil {
+		return err
+	}
+	if (input.Username == nil) == (input.NewPassword == nil) {
+		return bad("请单独修改用户名或密码。")
+	}
+	if len(input.CurrentPassword) < 12 || len(input.CurrentPassword) > 256 {
+		return bad("当前密码不正确。")
+	}
+	ctx := r.Context()
+	var oldHash string
+	if err := a.db.QueryRowContext(ctx, "SELECT password_hash FROM users WHERE id=?", u.ID).Scan(&oldHash); err != nil {
+		return err
+	}
+	if !matchesPassword(input.CurrentPassword, oldHash) {
+		return bad("当前密码不正确。")
+	}
+	next := credentials{Username: u.Username, Password: input.CurrentPassword}
+	if input.Username != nil {
+		next.Username = *input.Username
+	}
+	if input.NewPassword != nil {
+		next.Password = *input.NewPassword
+	}
+	if err := validateCredentials(next); err != nil {
+		return err
+	}
+	hash := oldHash
+	if input.NewPassword != nil {
+		if next.Password == input.CurrentPassword {
+			return bad("新密码不能与当前密码相同。")
+		}
+		var err error
+		hash, err = passwordHash(next.Password)
+		if err != nil {
+			return err
+		}
+	} else if next.Username == u.Username {
+		return bad("请输入新的用户名。")
+	}
+	token := bearer(r)
+	err := mutation(ctx, a.db, func(tx *sql.Tx) error {
+		id, err := sessionUser(ctx, tx, token)
+		if err != nil {
+			return err
+		}
+		if id != u.ID {
+			return unauthenticated()
+		}
+		if input.Username != nil {
+			if err := checkPreviousName(ctx, tx, next.Username, u.ID); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "INSERT INTO previous_usernames(username,user_id) VALUES(?,?) ON CONFLICT(username) DO NOTHING", u.Username, u.ID); err != nil {
+				return err
+			}
+		}
+		result, err := tx.ExecContext(ctx, "UPDATE users SET username=?,password_hash=? WHERE id=? AND password_hash=? AND username COLLATE BINARY=?", next.Username, hash, u.ID, oldHash, u.Username)
+		if unique(err) {
+			return conflict("用户名已被使用。")
+		}
+		if err != nil {
+			return err
+		}
+		count, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if count != 1 {
+			return conflict("账号信息已更新，请刷新后重试。")
+		}
+		_, err = tx.ExecContext(ctx, "DELETE FROM sessions WHERE user_id=? AND token_hash<>?", u.ID, tokenHash(token))
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return respond(w, 200, map[string]string{"username": next.Username})
 }

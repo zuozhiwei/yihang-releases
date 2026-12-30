@@ -33,7 +33,7 @@ func (r Report) Validate() error {
 	bad := errors.New("问题报告格式有误，请重新打开反馈窗口。")
 	if !ValidID.MatchString(r.ID) || len(r.Version) > 64 || !desktopupdate.ValidVersion(r.Version) ||
 		!slices.Contains([]string{"web", "macos-arm64", "macos-x64", "windows-x64", "windows-x64-portable", "desktop"}, r.Platform) ||
-		!slices.Contains([]string{"startup", "signin", "map", "lesson", "practice", "typing", "projects", "jobs", "growth", "people", "settings", "messages", "review", "other"}, r.Area) ||
+		!slices.Contains([]string{"startup", "signin", "map", "lesson", "practice", "typing", "projects", "jobs", "growth", "people", "questions", "settings", "messages", "review", "other"}, r.Area) ||
 		len(r.Frames) > 8 || utf8.RuneCountInString(r.Description) > 1500 {
 		return bad
 	}

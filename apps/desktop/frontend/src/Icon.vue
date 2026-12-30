@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineProps<{name:string; size?:number}>()
 const paths: {[key:string]:string} = {
+  chat:'M5 4h14a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2zM8 9h8M8 13h5',
   keyboard:'M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
   flame:'M13 2c1 5-4 7-4 11-2-1-2-4-2-4-6 6-2 13 5 13s11-7 5-14c0 2-1 3-1 3s1-5-3-9zM12 22c-3-1-4-4 0-8-1 3 5 5 0 8z',
   star:'M12 2.5l3 6.1 6.7 1-4.9 4.7 1.2 6.6-6-3.1-6 3.1 1.2-6.6-4.9-4.7 6.7-1z',

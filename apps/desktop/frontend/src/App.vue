@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,onMounted,onBeforeUnmount,ref,nextTick} from 'vue'
+import {defineAsyncComponent,computed,onMounted,onBeforeUnmount,ref,nextTick} from 'vue'
 import {version as appVersion} from '../package.json'
 import {cloud,desktop,external,message,isStudentWeb} from './api'
 import type {Batch,Me,PracticeResult,Record,Submission,TaskSummary} from './model'
@@ -16,12 +16,15 @@ import TypingChase from './TypingChase.vue'
 import TeamJobs from './TeamJobs.vue'
 import GrowthDashboard from './GrowthDashboard.vue'
 import LearningMap from './LearningMap.vue'
+import AccountControls from './AccountControls.vue'
 import DeviceSettings from './DeviceSettings.vue'
 import DesktopUpdate from './DesktopUpdate.vue'
 import Feedback from './Feedback.vue'
 import {pending as reportQueue} from './diagnostics'
 
+const Questions=defineAsyncComponent(()=>import('./Questions.vue'))
 function initialPage(){
+  if(isStudentWeb&&location.hash==='#questions')return 'questions'
   if(isStudentWeb&&location.hash==='#people')return 'people'
   return isStudentWeb&&location.hash==='#typing'?'typing':'map'
 }
@@ -45,7 +48,7 @@ const local=ref<TaskSummary[]>([]), backups=ref<{id:string;taskId:string}[]>([])
 const assigned=ref<{id:number;message:string;taskId:string;readAt?:string}[]>([])
 const jobId=ref(''),groupId=ref('')
 const jobUpdate=ref<{id:number;jobId:string;message:string}>()
-const links=[['map','map','学习地图'],['projects','projects','项目挑战'],['jobs','jobs','小组任务'],['growth','growth','我的成长'],['people','people','师父与同学'],['typing','keyboard','打字追捕']]
+const links=[['map','map','学习地图'],['projects','projects','项目挑战'],['jobs','jobs','小组任务'],['growth','growth','我的成长'],['people','people','师父与同学'],['questions','chat','学习问答'],['typing','keyboard','打字追捕']]
 const sortRecords=(records?:Record[])=>[...(records??[])].sort((a,b)=>(a.order??0)-(b.order??0))
 const route=computed(()=>stageGroups(catalog.value))
 const stages=computed(()=>route.value.map(group=>group.stage))
@@ -70,6 +73,9 @@ const nextItem=computed(()=>{
     if(first)return first
   }
 })
+const completedCount=computed(()=>tasks.value.filter(t=>currentDone(t.id)).length)
+const continueTask=computed(()=>tasks.value.find(t=>started(t.id)&&!currentDone(t.id))??tasks.value.find(t=>!currentDone(t.id)))
+const member=computed(()=>!!me.value?.role&&me.value.role!=='guest'&&!me.value.modeOffline)
 const missingReviewer=computed(()=>works.value.filter(w=>w.needsReviewer))
 const titleFor=(id:string)=>allItems.value.find(item=>item.id===id)?.title??id
 function taskStatus(id:string) {
@@ -110,7 +116,7 @@ async function openJobUpdate(){
 function openPage(value:string,reviewId='') {
   reviewFocus.value=reviewId
   jobId.value='';groupId.value=''
-  const linked=value==='typing'||value==='people'
+  const linked=value==='typing'||value==='people'||value==='questions'
   if(isStudentWeb&&(linked||initialPage()!=='map')){
     history.replaceState(null,'',location.pathname+location.search+(linked?'#'+value:''))
   }
@@ -338,6 +344,11 @@ async function authenticate(mode:'login'|'register',username:string,password:str
   }catch(e){authError.value=authMessage(e)}
   finally{busy.value=false}
 }
+function renamed(username:string){
+  if(!me.value)return
+  me.value.username=username
+  void refreshMe()
+}
 async function logout(){
   if(busy.value)return
   busy.value=true
@@ -467,7 +478,7 @@ function resumeMap(){
         </div>
         <div v-if="missingReviewer.length" class="banner warning">有 {{missingReviewer.length}} 份作品正在等待平台分配课程评审人，无需重新提交。</div>
       </LearningMap>
-      <section v-else-if="offline&&['jobs','messages','people','review'].includes(page)" class="panel">
+      <section v-else-if="offline&&['jobs','messages','people','questions','review'].includes(page)" class="panel">
         <h2>联网后可以查看{{links.find(x=>x[0]===page)?.[2]??(page==='messages'?'消息':'评审')}}</h2>
         <p>现在可以继续阅读课程、做题、验收本机作品，或练习打字。</p>
         <div class="actions"><button class="primary" @click="openPage('map')">返回学习地图</button><button class="quiet" @click="openPage('settings')">账号与设置</button></div>
@@ -488,23 +499,60 @@ function resumeMap(){
       <GrowthDashboard v-else-if="page==='growth'" :key="me?.id??'guest'" :me="me" :stages="stages" :tasks="tasks"
         :works="works" :works-error="worksError" :title-for="titleFor" :session-error="sessionError"
         @refresh="offline?sync():refreshUser()" @settings="openPage('settings')" @jump="openNotification" @jobs="openJobs" @review="openTask"/>
-      <template v-else-if="page==='settings'">
-        <div class="page-heading"><div><h1>账号与设置</h1><p>管理账号、GitHub 绑定和本地课程缓存。</p></div></div>
+      <template v-else-if="page==='questions'">
+        <Questions v-if="member" :key="me?.id" :admin="me?.role==='admin'"/>
+        <section v-else class="panel"><h2>学习问答</h2><p>登录后就能搜索问题、发帖和回复同学。</p><button class="primary" @click="showSignIn">登录或注册</button></section>
+      </template>
+      <section v-else-if="page==='settings'" class="personal">
+        <div class="person">
+          <span class="portrait">{{member?me?.username?.[0]?.toUpperCase():'学'}}</span>
+          <div><small>个人中心 · {{me?.modeOffline?'离线练习':member?labels[me!.role]:'游客学习'}}</small>
+            <h1>{{me?.modeOffline?'本机学习':member?me?.username:'你好，游客'}}</h1>
+            <p v-if="!member&&!me?.modeOffline">登录或注册可保留游客学习记录。</p>
+          </div>
+          <div v-if="member&&me" class="account-actions">
+            <AccountControls v-if="!offline" :key="me.id" :username="me.username" @renamed="renamed"/>
+            <small v-else>联网后可修改用户名和密码</small>
+            <button class="quiet" :disabled="busy" @click="logout">退出账号</button>
+          </div>
+          <button v-else-if="!me?.modeOffline" class="primary" @click="showSignIn">登录或注册</button>
+        </div>
+        <p v-if="sessionError" class="banner warning">{{sessionError}}</p>
+        <div class="dashboard">
+          <section class="study">
+            <div class="study-meta"><span>学习地图</span><span>{{offline?'经验待同步':(me?.xp??0)+' XP'}}</span></div>
+            <h2>{{continueTask?.title??(tasks.length?'已完成所有关卡':'暂未加载课程')}}</h2>
+            <progress v-if="tasks.length" :value="completedCount" :max="tasks.length" aria-label="已完成关卡"/>
+            <p v-if="tasks.length">已完成 {{completedCount}} / {{tasks.length}} 关</p>
+            <div class="actions">
+              <button class="quiet" @click="continueTask?openLesson(continueTask):openPage('map')">{{continueTask?(started(continueTask.id)?'继续学习':'开始下一关'):'查看地图'}}<Icon name="arrow" :size="17"/></button>
+              <button class="text-action" @click="openPage('growth')">查看成长记录</button>
+            </div>
+          </section>
+          <section class="panel help-links">
+            <button @click="openPage('questions')"><Icon name="chat"/><span>学习问答<small>搜问题，向同学请教</small></span><Icon name="chevron"/></button>
+            <button @click="feedback?.suggest()"><Icon name="lightbulb"/><span>提意见<small>私下向管理员反馈使用体验</small></span><Icon name="chevron"/></button>
+          </section>
+        </div>
         <div class="cards">
           <DeviceSettings v-if="!isStudentWeb" :key="me?.id??'offline'" :catalog="catalog" @restored="(id:string)=>openTask(id,'submit')" @mode-changed="modeChanged"/>
-          <section v-if="!me?.modeOffline" class="panel"><h2>学习账号</h2><p v-if="sessionError">{{sessionError}}</p>
-            <p>{{me?.role==='guest'||!me?'当前为游客。注册或登录时可以继承游客记录。':me.username+' · '+(labels[me.role]??me.role)}}</p>
-            <button v-if="me?.role==='guest'||!me" class="primary" @click="showSignIn">登录或注册</button>
-            <div v-else class="actions"><button class="primary" @click="openPage('map')">返回学习</button><button class="quiet" @click="openPage('people')">加入班级</button><button class="quiet" :disabled="busy" @click="logout">退出账号</button></div>
-          </section>
-          <section v-if="!offline&&me&&me.role!=='guest'" class="panel"><h2>GitHub 身份</h2><p>申请专项评级时才需要绑定。平时学习、验收和交作业都可以跳过这一步。</p><p>{{me?.githubLogin || ({unconfigured:'未配置',not_configured:'未配置',verified:'已验证'}[me?.githubStatus??''] ?? '未验证')}}</p>
-            <button class="quiet" :disabled="busy" @click="bindGitHub()">获取授权码</button>
-            <div v-if="devices?.userCode" class="inset"><strong>{{devices.userCode}}</strong><div class="actions"><button class="quiet" @click="external(String(devices.verificationUri??devices.verificationURL??'https://github.com/login/device'))">打开 GitHub 授权</button><button class="primary" @click="bindGitHub(String(devices.id??devices.flowId))">我已授权</button></div></div>
+          <section v-if="member&&!offline&&me&&(me.githubStatus==='verified'||me.githubStatus==='unverified')" class="panel">
+            <h2>GitHub 身份</h2>
+            <p v-if="me.githubStatus==='verified'">已绑定 · {{me.githubLogin}}</p>
+            <template v-else>
+              <p>仅申请专项评级时需要绑定。</p>
+              <button class="quiet" :disabled="busy" @click="bindGitHub()">获取授权码</button>
+              <div v-if="devices?.userCode" class="inset"><strong>{{devices.userCode}}</strong><div class="actions"><button class="quiet" @click="external(String(devices.verificationUri??devices.verificationURL??'https://github.com/login/device'))">打开 GitHub 授权</button><button class="primary" @click="bindGitHub(String(devices.id??devices.flowId))">我已授权</button></div></div>
+            </template>
           </section>
           <section v-if="isStudentWeb&&backups.length" class="panel"><h2>同关草稿备份</h2><p>切换到备份时会保留当前草稿，不会自动提交。</p><button v-for="entry in backups" :key="entry.id" class="quiet" @click="restoreWeb(entry.id)">恢复 {{titleFor(entry.taskId)}}</button></section>
-          <section class="panel">
-            <h2>{{isStudentWeb?'学生网页版':'学习器'}}</h2>
-            <p v-if="isStudentWeb">网页可读课、提交和查看反馈。本机验收请使用桌面学习器，登录相同账号同步结果。游客请在关闭标签页前注册。</p>
+          <section v-if="isStudentWeb" class="panel web-tools">
+            <div><h2>桌面学习器</h2><p>用同一账号登录，即可在电脑上验收本机作品。</p></div>
+            <button v-if="installURL.startsWith('https://')" class="quiet" @click="external(installURL)">下载学习器<Icon name="arrow" :size="16"/></button>
+            <p v-if="network" role="alert">{{network}} <button class="text-action" :disabled="syncing" @click="sync()">重新同步</button></p>
+          </section>
+          <section v-else class="panel">
+            <h2>学习器</h2>
             <p>程序 v{{updater?.state?.current || appVersion}} · 课程 v{{version}}</p>
             <template v-if="updater?.state?.enabled">
               <button class="quiet" :disabled="me?.modeOffline || updater.checking || busy" @click="updater.check()">
@@ -514,16 +562,14 @@ function resumeMap(){
               <p role="status" v-else-if="!updater.checking && updater.state.status==='latest'">学习器已是最新版本。</p>
               <p role="status" v-else-if="!updater.checking && updater.state.status==='available'">有新版本 v{{updater.state.version}}，可点「检查更新」查看。</p>
             </template>
-            <button v-if="installURL.startsWith('https://')" class="text-action" @click="external(installURL)">打开安装包下载页</button>
             <p v-if="network">{{network}}</p>
             <div v-if="!me?.modeOffline" class="actions">
               <button class="quiet" :disabled="syncing" @click="sync()">同步课程</button>
-              <button class="quiet" :disabled="syncing" @click="sync(true)">重建课程缓存</button>
+              <button v-if="network" class="quiet" :disabled="syncing" @click="sync(true)">重建课程缓存</button>
             </div>
-            <button v-else class="quiet" @click="openPage('map')">返回学习地图</button>
           </section>
         </div>
-      </template>
+      </section>
       <Community v-else @sync="refreshUser" :review-id="reviewFocus" @review="openPage('review',$event)" :key="[page,me?.id,me?.role].join('/')" @jobs="openJobs" :page="page" :me="me" :catalog="catalog" @jump="openNotification" @task="openTask" @people="openPage('people')"/>
     </main>
   </section>
@@ -538,4 +584,39 @@ function resumeMap(){
 .issue-trigger i{width:7px;height:7px;background:#ec7527;border-radius:50%}
 .beta-label{display:inline-block;font-size:10px;line-height:1.4;letter-spacing:0;margin-left:5px;color:#613bcd;background:#f0eaff;border-radius:6px;padding:1px 5px}
 @media(max-width:540px){.issue-trigger{font-size:12px}.topbar .online{display:none}}
+</style>
+
+<style scoped>
+.profile strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.web-tools{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.web-tools p{margin-bottom:0}
+.personal{max-width:1020px;margin:auto;overflow-wrap:anywhere}
+.person{display:flex;align-items:center;gap:17px;flex-wrap:wrap;margin-bottom:26px}
+.person h1{font-size:32px;margin-top:4px;letter-spacing:-.03em}
+.person small,.help-links small{color:var(--muted);font-size:13px;font-weight:500}
+.person>button,.account-actions{margin-left:auto}
+.account-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:630px){.account-actions{width:100%;justify-content:flex-start;gap:4px}.account-actions :deep(button){padding-inline:7px}}
+.portrait{display:grid;place-items:center;width:70px;height:70px;border-radius:25px;background:#ebe3ff;color:#5037b0;font-size:31px;font-weight:800;transform:rotate(-4deg)}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr);gap:17px;margin-bottom:24px}
+.study{background:radial-gradient(circle at 95% 130%,#9675ed 0 26%,#7855d9 26% 38%,transparent 38%),linear-gradient(120deg,#382767,#6040bf);border-radius:20px;padding:26px;color:white}
+.study-meta{display:flex;justify-content:space-between;font-weight:650;font-size:14px}
+.study h2{margin:20px 0 10px;font-size:24px}
+.study progress{appearance:none;border:none;height:7px;width:100%;border-radius:7px;overflow:hidden;background:#ffffff40}
+.study progress::-webkit-progress-bar{background:transparent}
+.study progress::-webkit-progress-value{background:#b2f3ce;border-radius:7px}
+.study p{font-size:13px;color:#eeeaff;margin:4px 0 18px}
+.study .text-action{color:white}
+.study .actions{margin-bottom:0}
+.help-links{display:grid;grid-template-rows:1fr 1fr;padding-block:8px}
+.help-links button{display:flex;align-items:center;gap:14px;font-weight:700;text-align:left;padding:20px 0;color:var(--dark)}
+.help-links button+button{border-top:1px solid var(--line)}
+.help-links button:hover{color:var(--accent)}
+.help-links svg:first-child{padding:10px;width:42px;height:42px;border-radius:14px;background:#e6f7f2;color:#14765c;flex:none}
+.help-links button+button svg:first-child{background:#fff1d7;color:#975903}
+.help-links small{display:block;margin-top:5px}
+.help-links svg:last-child{margin-left:auto;flex:none}
+.personal .cards h2{font-size:17px}
+.personal .cards>.panel:only-child{grid-column:1/-1}
+@media(max-width:880px){.dashboard{grid-template-columns:1fr}.study{padding:20px}.person{gap:10px}.portrait{width:50px;height:50px;border-radius:16px}.person h1{font-size:24px}}
 </style>

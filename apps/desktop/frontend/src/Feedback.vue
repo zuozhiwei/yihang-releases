@@ -18,9 +18,11 @@ function select(r:Issue){
   choice.value=r
   status.value=receipt.value=''
 }
-function open(){
+function open(){show(false)}
+function suggest(){show(true)}
+function show(preferManual:boolean){
   if(!manual.value||!drafts.value[manual.value.id])manual.value=newReport()
-  select(first.value??manual.value)
+  select(preferManual?manual.value:first.value??manual.value)
   hidden.value=opened.value=true
   box.value?.showModal()
 }
@@ -58,7 +60,7 @@ async function submit(){
     status.value=e instanceof TypeError||e instanceof DOMException?'网络暂时不可用，内容仍在当前窗口，联网后请重试。':message(e)
   }finally{busy.value=false}
 }
-defineExpose({open,opened})
+defineExpose({open,opened,suggest})
 </script>
 
 <template>
@@ -79,17 +81,17 @@ defineExpose({open,opened})
           <option v-for="r in pending" :key="r.id" :value="r.id">{{title(r)}} · {{date(r)}}</option>
         </select>
       </label>
-      <div class="evidence">
+      <div v-if="choice.kind!=='manual'" class="evidence">
         <strong>{{title(choice)}}</strong>
         <span>{{reportPlatforms[choice.platform]}} · v{{choice.version}} · {{reportAreas[choice.area]}}</span>
         <small>{{date(choice)}}</small>
         <code v-if="choice.frames?.length">{{choice.frames.join('\n')}}</code>
       </div>
-      <label>遇到了什么问题？{{choice.kind==='manual'?'':'（选填）'}}
+      <label>{{choice.kind==='manual'?'哪里不方便？你希望怎么改？':'补充说明（选填）'}}
         <textarea v-model="drafts[choice.id]" :disabled="busy" rows="4" maxlength="1500"
-          placeholder="例如：在第一关选好文件，点击验收后页面一直在加载。"/>
+          placeholder="写下你的建议或遇到的问题…"/>
       </label>
-      <p>只发送上方信息和你的描述，管理员可查看，保留 90 天。请勿填写密码、个人信息或作业代码。</p>
+      <p>仅管理员可查看，保留 90 天。随描述发送{{choice.kind==='manual'?'页面、平台、版本和时间':'上方摘要'}}。请勿填写密码、个人信息或作业代码。</p>
       <p v-if="choice.kind!=='manual'">未发送的异常摘要在本机最多保留 30 天。补充描述只在当前窗口暂存。</p>
       <p v-if="offline" role="status">已开启离线练习，请联网并关闭离线练习后再发送。</p>
       <p v-if="status" class="problem" role="alert">{{status}}</p>

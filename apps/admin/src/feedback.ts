@@ -54,7 +54,7 @@ export class FeedbackAdmin {
         ${r.similar>1?`<span class="badge">相同报告 ${r.similar} 份</span>`:''}
         <small>编号 ${esc(r.id.slice(0,8))} · ${esc(date(r.createdAt))} 收到</small>
       </div>
-      <p class="issue-meta">${info} · ${esc(date(r.occurredAt))} 发生</p>
+      <p class="issue-meta">${info}${r.kind==='manual'?'':' · '+esc(date(r.occurredAt))+' 发生'}</p>
       ${r.description?`<p class="issue-body">${esc(r.description)}</p>`:''}
       ${r.frames?.length?`<details><summary>错误位置 · ${esc(r.frames[0])}</summary><pre>${esc(r.frames.join('\n'))}</pre></details>`:''}
       <div class="form-actions">${next.map(s=>`<button class="button small" data-action="feedback-status" data-id="${esc(r.id)}" data-status="${s}">${s==='resolved'?'标为已解决':s==='new'?'重新打开':'开始排查'}</button>`).join('')}</div>
@@ -66,7 +66,7 @@ export class FeedbackAdmin {
     const last=Math.max(1,Math.ceil(total/pageSize))
     return `<section class="panel feedback-inbox">
       <div class="panel-heading"><div><h2>问题反馈 · ${total}</h2>
-        <p>仅显示测试者主动发送的内容。相同版本、平台和错误位置的报告会标注数量，记录保留 90 天。</p></div></div>
+        <p>选择「手动反馈」查看用户意见和建议。反馈保留 90 天。</p></div></div>
       <div class="issue-filters">${this.select('status','状态',states)}${this.select('kind','类型',reportKinds)}
         ${this.select('platform','平台',reportPlatforms)}${this.select('version','程序版本',Object.fromEntries(versions.map(v=>[v,'v'+v])))}</div>
       ${items.length?items.map(i=>this.row(i)).join(''):'<div class="empty">当前没有符合条件的反馈。</div>'}

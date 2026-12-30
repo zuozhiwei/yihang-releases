@@ -78,8 +78,8 @@ onMounted(async()=>{
       </div>
       <p>联网时，学习器会在打开时自动更新课程。你也可以在学习地图点「同步课程」。</p>
       <p>开启离线练习后，可阅读已保存的课程、做随包练习和本地验收。关闭后会尝试同步课程与学习记录，并确认经验值。</p>
-      <template v-if="!servers.locked">
-        <h3>课程服务器</h3>
+      <details v-if="!servers.locked">
+        <summary>课程服务器</summary>
         <p>当前连接 <code>{{servers.current}}</code></p>
         <p>只填写老师提供的可信 HTTPS 地址。不同服务器的账号、课程缓存和草稿分开保存，切回原地址后仍可使用。</p>
         <form @submit.prevent="saveServer(address.trim())">
@@ -91,14 +91,13 @@ onMounted(async()=>{
         </form>
         <p v-if="servers.next!==servers.current" class="banner" role="status">请完全退出并重新打开学习器，届时将连接 <code>{{servers.next}}</code>。</p>
         <p v-if="feedback" role="status">{{feedback}}</p>
-      </template>
+      </details>
     </template>
     <p v-if="serverError" role="alert">{{serverError}}</p>
   </section>
-  <section class="panel device-settings">
+  <section v-if="backups.length||backupError" class="panel device-settings">
     <h2>草稿备份</h2>
     <p v-if="backupError" role="alert">{{backupError}}</p>
-    <p v-else-if="!backups.length">游客记录并入账号时，遇到同一关卡的不同草稿，会在这里保留另一份。</p>
     <template v-else>
       <p>恢复时会备份当前草稿。请核对内容后再手动提交。</p>
       <ul class="flat-list">
@@ -115,6 +114,7 @@ onMounted(async()=>{
 </template>
 
 <style scoped>
+summary{cursor:pointer;font-weight:650;color:var(--accent)}
 .device-settings {min-width:0;overflow-wrap:anywhere}
 .mode{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .mode h3{margin:0}

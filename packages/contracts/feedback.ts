@@ -1,7 +1,7 @@
 export const reportKinds: Record<string,string> = {crash:'客户端异常',ui:'界面异常',manual:'手动反馈'}
 export const reportAreas: Record<string,string> = {
   startup:'程序运行',signin:'登录注册',map:'学习地图',lesson:'课程',practice:'练习',typing:'打字追捕',
-  projects:'项目挑战',jobs:'小组任务',growth:'我的成长',people:'师父与同学',settings:'账号与设置',
+  projects:'项目挑战',jobs:'小组任务',growth:'我的成长',people:'师父与同学',questions:'学习问答',settings:'账号与设置',
   messages:'消息',review:'评审',other:'其他页面',
 }
 export const reportPlatforms:Record<string,string> = {
