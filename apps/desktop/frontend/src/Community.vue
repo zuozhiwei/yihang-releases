@@ -13,7 +13,7 @@ import type {AssignmentReview} from '../../../../packages/contracts/grades'
 import Icon from './Icon.vue'
 
 const props=defineProps<{page:string;me?:Me;catalog?:Batch;reviewId?:string}>()
-const emit=defineEmits<{jump:[id:string,taskId?:string];task:[id:string];people:[];sync:[];review:[id:string];jobs:[id?:string,groupId?:string]}>()
+const emit=defineEmits<{question:[questionId:number,noticeId?:number];unreadQuestions:[count:number];jump:[id:string,taskId?:string];task:[id:string];people:[];sync:[];review:[id:string];jobs:[id?:string,groupId?:string]}>()
 type Mentor={id:string;username:string;xp:number;status:'pending'|'confirmed'|'ended';studentId:string;mentorId:string;requestedBy:string}
 type Member={
   userId:string; username:string; role:string; duty:string
@@ -26,7 +26,7 @@ type OrganizationDetail=Organization & {
   canManage:boolean; memberCount:number; assignmentCount:number; members:Member[]
   assignments:{taskId:string;taskVersion:number}[]
 }
-type Notice={id:number;jobId?:string;kind:string;message:string;submissionId?:string;taskId?:string;readAt?:string}
+type Notice={id:number;questionId?:number;jobId?:string;kind:string;message:string;submissionId?:string;taskId?:string;readAt?:string}
 type Score={dimension:string;level:number|null;conclusion:string;requiredMet:boolean;evidence:string;issues:string}
 type Round={
   id:string;status:string;submissionId:string;taskId:string;userId:string;assigned:boolean;snapshot?:Record
@@ -110,7 +110,9 @@ async function load() {
       orgs.value=o.items
       if(organization.value) await orgDetails(organization.value.id)
     } else if(props.page==='messages') {
-      notifications.value=(await cloud<{items:Notice[]}>('/notifications'+listPath.value)).items
+      const inbox=await cloud<{items:Notice[];unreadQuestions?:number}>('/notifications'+listPath.value)
+      notifications.value=inbox.items
+      emit('unreadQuestions',inbox.unreadQuestions??0)
     } else {
       const [r,rr]=await Promise.all([cloud<{items:Work[]}>('/reviews'+listPath.value+(props.reviewId?'&focus='+encodeURIComponent(props.reviewId):'')),cloud<{items:Round[]}>('/ratings'+listPath.value)])
       reviews.value=r.items
@@ -203,6 +205,10 @@ function submitScore() {
 }
 async function openNotice(item:Notice) {
   try {
+    if(item.questionId){
+      emit('question',item.questionId,item.readAt?undefined:item.id)
+      return
+    }
     if(item.kind==='review_requested'&&item.submissionId){
       if(!item.readAt)await cloud('/notifications/'+item.id,'PATCH',{}).catch(e=>{if(e.code!=='NOT_FOUND')throw e})
       emit('review',item.submissionId)
@@ -231,7 +237,7 @@ onMounted(load)
     @jobs="emit('jobs',$event)" @jump="(id:string,taskId?:string)=>emit('jump',id,taskId)"/>
   <div v-show="!student">
   <div class="page-heading">
-    <div><h1>{{titleText}}</h1><p>{{page==='people'?'可以同时拜多位师父，也可以收多位徒弟。每段关系都需要双方确认。':page==='messages'?'查看小组进展、课程任务、师徒邀请和评审反馈。':'处理普通作品，查看自己申请或参与的专项评级。'}}</p></div>
+    <div><h1>{{titleText}}</h1><p>{{page==='people'?'可以同时拜多位师父，也可以收多位徒弟。每段关系都需要双方确认。':page==='messages'?'查看问答回复、小组进展、课程任务、师徒邀请和评审反馈。':'处理普通作品，查看自己申请或参与的专项评级。'}}</p></div>
     <button class="quiet" :disabled="loading||saving" @click="load">刷新</button>
   </div>
   <div v-if="error||info" role="status" class="banner">{{error||info}}</div>
@@ -387,7 +393,7 @@ onMounted(load)
       <p v-if="!notifications.length">当前没有消息。</p>
       <div v-for="entry in notifications" :key="entry.id" class="submission-line">
         <span class="tag">{{entry.readAt?'已读':'未读'}}</span>
-        <button class="text-action" @click="openNotice(entry)">{{entry.kind==='job'?'小组任务 · ':''}}{{entry.message}}</button>
+        <button class="text-action" @click="openNotice(entry)">{{entry.questionId?'学习问答 · ':entry.kind==='job'?'小组任务 · ':''}}{{entry.message}}</button>
       </div>
     </section>
   </template>

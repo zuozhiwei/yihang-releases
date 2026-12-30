@@ -45,7 +45,12 @@ const disconnected=computed(()=>offline.value||!!network.value||!!sessionError.v
 const installURL=String(import.meta.env.VITE_ALLSTACK_INSTALL_URL??'').trim()||'https://s.somecoder.cn/#download'
 const works=ref<Submission[]>([]), worksError=ref(''), version=ref(0), devices=ref<{[key:string]:unknown}>()
 const local=ref<TaskSummary[]>([]), backups=ref<{id:string;taskId:string}[]>([])
-const assigned=ref<{id:number;message:string;taskId:string;readAt?:string}[]>([])
+const unreadQuestions=ref(0),assignmentCount=ref(0)
+const questionTarget=ref<{questionId:number;noticeId?:number}>()
+let updatesRequest=0
+type NoticePreview={id:number;message:string;taskId?:string;jobId?:string;readAt?:string}
+type UpdateSummary={items:NoticePreview[];unreadQuestions?:number;assignmentCount?:number}
+const assigned=ref<{id:number;message:string;taskId:string}>()
 const jobId=ref(''),groupId=ref('')
 const jobUpdate=ref<{id:number;jobId:string;message:string}>()
 const links=[['map','map','学习地图'],['projects','projects','项目挑战'],['jobs','jobs','小组任务'],['growth','growth','我的成长'],['people','people','师父与同学'],['questions','chat','学习问答'],['typing','keyboard','打字追捕']]
@@ -113,7 +118,30 @@ async function openJobUpdate(){
   openJobs(latest.jobId)
   try{await cloud('/notifications/'+latest.id,'PATCH',{});await loadUpdates()}catch(e){notice.value=message(e)}
 }
+function openQuestion(questionId:number,noticeId?:number){
+  openPage('questions')
+  questionTarget.value={questionId,noticeId}
+}
+function updateQuestionCount(count:number){
+  updatesRequest++
+  unreadQuestions.value=count
+}
+async function questionOpened(questionId:number){
+  const target=questionTarget.value
+  if(!target?.noticeId||target.questionId!==questionId)return
+  const user=me.value?.id
+  try{
+    await cloud('/notifications/'+target.noticeId+'?questionId='+questionId,'PATCH',{})
+    if(user===me.value?.id&&questionTarget.value===target){
+      updateQuestionCount(Math.max(0,unreadQuestions.value-1))
+      target.noticeId=undefined
+    }
+  }catch(e){
+    if(questionTarget.value===target&&(e as {code?:string}).code!=='NOT_FOUND')notice.value='问题已打开，未能同步已读状态。'
+  }
+}
 function openPage(value:string,reviewId='') {
+  questionTarget.value=undefined
   reviewFocus.value=reviewId
   jobId.value='';groupId.value=''
   const linked=value==='typing'||value==='people'||value==='questions'
@@ -142,7 +170,8 @@ async function refreshMe(fromDevice=false) {
     const current=fromDevice&&!isStudentWeb?await desktop<Me>('offlineMe'):await cloud<Me>('/me')
     if(request!==profileRequest)return
     if(current.id!==me.value?.id||current.offline){
-      works.value=[];worksError.value='';assigned.value=[];jobUpdate.value=undefined
+      works.value=[];worksError.value='';assigned.value=undefined;jobUpdate.value=undefined
+      updateQuestionCount(0)
     }
     me.value=current;sessionError.value=''
   }
@@ -187,15 +216,20 @@ async function modeChanged(enabled:boolean){
   if(!enabled)await sync()
 }
 async function loadUpdates(){
+  const request=++updatesRequest
   const id=me.value?.id
-  if(!id || offline.value || me.value?.role==='guest'){assigned.value=[];jobUpdate.value=undefined;return}
+  if(!id || offline.value || me.value?.role==='guest'){assigned.value=undefined;jobUpdate.value=undefined;unreadQuestions.value=0;return}
   try{
-    const list=await cloud<{items:{id:number;message:string;taskId?:string;jobId?:string;readAt?:string}[]}>('/notifications?limit=100')
-    if(me.value?.id!==id)return
-    assigned.value=list.items.flatMap(n=>n.taskId&&!n.readAt?[{...n,taskId:n.taskId}]:[])
+    const list=await cloud<UpdateSummary>('/notifications?summary=1')
+    if(me.value?.id!==id||request!==updatesRequest)return
+    unreadQuestions.value=list.unreadQuestions??0
+    const tasks=list.items.filter(n=>n.taskId&&!n.readAt)
+    const first=tasks[0]
+    assigned.value=first?.taskId?{id:first.id,message:first.message,taskId:first.taskId}:undefined
+    assignmentCount.value=list.assignmentCount??tasks.length
     const latest=list.items.find(n=>n.jobId)
     jobUpdate.value=latest?.jobId&&!latest.readAt?{id:latest.id,jobId:latest.jobId,message:latest.message}:undefined
-  }catch(e){if(me.value?.id===id)sessionError.value=message(e)}
+  }catch(e){if(me.value?.id===id&&request===updatesRequest)sessionError.value=message(e)}
 }
 async function loadWorks(){
   const id=me.value?.id
@@ -283,8 +317,9 @@ async function restoreWeb(id:string){
   catch(e){notice.value=message(e)}
 }
 function clearIdentity(){
+  questionTarget.value=undefined;updateQuestionCount(0)
   profileRequest++
-  me.value=undefined;works.value=[];jobUpdate.value=undefined;assigned.value=[];local.value=[];devices.value=undefined;backups.value=[]
+  me.value=undefined;works.value=[];jobUpdate.value=undefined;assigned.value=undefined;local.value=[];devices.value=undefined;backups.value=[]
   worksError.value=sessionError.value=notice.value=network.value=''
   lesson.value=undefined;focus.value=false;jobId.value=groupId.value=evidenceId.value=''
   selected.value=activeStage.value=''
@@ -442,7 +477,7 @@ function resumeMap(){
 
     <nav aria-label="主导航"><button v-for="[key,icon,title] in links" :key="key" :class="{active:page===key}" @click="openPage(key)"><span class="nav-icon" :data-nav="key"><Icon :name="icon"/></span>{{title}}</button></nav>
     <div class="utility">
-      <button :class="{active:page==='messages'}" @click="openPage('messages')"><Icon name="bell"/>消息</button>
+      <button class="inbox-link" :aria-description="unreadQuestions&&!offline?unreadQuestions+' 个问题有新回复':undefined" :class="{active:page==='messages'}" @click="openPage('messages')"><Icon name="bell"/>消息<i v-if="unreadQuestions&&!offline" :title="unreadQuestions+' 个问题有新回复'" aria-hidden="true"/></button>
       <button v-if="me && me.role!=='guest'" :class="{active:page==='review'}" @click="openPage('review')"><Icon name="shield"/>评审与评级</button>
       <button :class="{active:page==='settings'}" @click="openPage('settings')"><Icon name="settings"/>账号与设置</button>
     </div>
@@ -471,10 +506,10 @@ function resumeMap(){
           <div><strong>小组任务有新进展</strong><p>{{jobUpdate.message}}</p></div>
           <button class="primary" @click="openJobUpdate">查看小组任务</button>
         </div>
-        <div v-if="assigned.length" class="student-intro">
-          <div><strong>老师布置了新任务</strong><p>{{assigned[0].message}}</p></div>
-          <button class="primary" @click="startAssignment(assigned[0].id,assigned[0].taskId)">开始任务</button>
-          <button v-if="assigned.length>1" class="quiet" @click="openPage('messages')">全部 {{assigned.length}} 项</button>
+        <div v-if="assigned" class="student-intro">
+          <div><strong>老师布置了新任务</strong><p>{{assigned.message}}</p></div>
+          <button class="primary" @click="startAssignment(assigned.id,assigned.taskId)">开始任务</button>
+          <button v-if="assignmentCount>1" class="quiet" @click="openPage('messages')">全部 {{assignmentCount}} 项</button>
         </div>
         <div v-if="missingReviewer.length" class="banner warning">有 {{missingReviewer.length}} 份作品正在等待平台分配课程评审人，无需重新提交。</div>
       </LearningMap>
@@ -500,7 +535,7 @@ function resumeMap(){
         :works="works" :works-error="worksError" :title-for="titleFor" :session-error="sessionError"
         @refresh="offline?sync():refreshUser()" @settings="openPage('settings')" @jump="openNotification" @jobs="openJobs" @review="openTask"/>
       <template v-else-if="page==='questions'">
-        <Questions v-if="member" :key="me?.id" :admin="me?.role==='admin'"/>
+        <Questions v-if="member" :key="[me?.id,questionTarget?.questionId].join('/')" :initial-id="questionTarget?.questionId" @opened="questionOpened" :admin="me?.role==='admin'"/>
         <section v-else class="panel"><h2>学习问答</h2><p>登录后就能搜索问题、发帖和回复同学。</p><button class="primary" @click="showSignIn">登录或注册</button></section>
       </template>
       <section v-else-if="page==='settings'" class="personal">
@@ -570,7 +605,7 @@ function resumeMap(){
           </section>
         </div>
       </section>
-      <Community v-else @sync="refreshUser" :review-id="reviewFocus" @review="openPage('review',$event)" :key="[page,me?.id,me?.role].join('/')" @jobs="openJobs" :page="page" :me="me" :catalog="catalog" @jump="openNotification" @task="openTask" @people="openPage('people')"/>
+      <Community v-else @question="openQuestion" @unread-questions="updateQuestionCount" @sync="refreshUser" :review-id="reviewFocus" @review="openPage('review',$event)" :key="[page,me?.id,me?.role].join('/')" @jobs="openJobs" :page="page" :me="me" :catalog="catalog" @jump="openNotification" @task="openTask" @people="openPage('people')"/>
     </main>
   </section>
 </div>
@@ -579,6 +614,9 @@ function resumeMap(){
 </template>
 
 <style scoped>
+.inbox-link{position:relative}
+.inbox-link i{position:absolute;top:7px;left:24px;background:#d63b54;border-radius:50%;width:9px;height:9px;box-shadow:0 0 0 2px white}
+@media(max-width:790px){.inbox-link i{left:calc(50% + 5px);top:2px}}
 .issue-trigger{color:#584d82;background:none;font-size:13px;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;padding:7px 3px;font-weight:600}
 .issue-trigger:hover{color:#6d3fea;text-decoration:underline}
 .issue-trigger i{width:7px;height:7px;background:#ec7527;border-radius:50%}

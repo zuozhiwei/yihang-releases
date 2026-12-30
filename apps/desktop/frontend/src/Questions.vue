@@ -2,7 +2,8 @@
 import {onMounted,ref} from 'vue'
 import {cloud,message} from './api'
 import Icon from './Icon.vue'
-defineProps<{admin:boolean}>()
+const props=defineProps<{admin:boolean;initialId?:number}>()
+const emit=defineEmits<{opened:[questionId:number]}>()
 type Post={id:number;title?:string;body?:string;author:string;mine:boolean;created:string;replies:number}
 type Page={question?:Post;items:Post[];more:boolean}
 const data=ref<Page>(),busy=ref(false),error=ref('')
@@ -26,7 +27,18 @@ async function load(parent=0,start=0,query=term.value,personal=mine.value){
   if(!parent){listOffset.value=start;term.value=query;mine.value=personal}
   window.scrollTo(0,0)
 }
-function refresh(start=offset.value){return run(()=>load(data.value?.question?.id,start))}
+function refresh(start=offset.value){
+  return run(async()=>{
+    if(!data.value&&props.initialId){
+      try{await load(props.initialId)}
+      catch(e){
+        if((e as {code?:string}).code==='NOT_FOUND')throw new Error('这条问题已被删除。')
+        throw e
+      }
+      emit('opened',props.initialId)
+    }else await load(data.value?.question?.id,start)
+  })
+}
 function publish(){
   const parent=data.value?.question?.id
   return run(async()=>{
@@ -50,7 +62,7 @@ onMounted(()=>refresh())
 <section class="board">
   <div class="page-heading">
     <div><h1>学习问答</h1><p>遇到难题，先搜搜同学问过的问题。</p></div>
-    <button v-if="data?.question" class="quiet" :disabled="busy" @click="run(()=>load(0,listOffset))"><Icon name="back"/>全部问题</button>
+    <button v-if="data?.question||(!data&&initialId)" class="quiet" :disabled="busy" @click="run(()=>load(0,listOffset))"><Icon name="back"/>全部问题</button>
     <button v-else class="primary" :disabled="busy" @click="composing=!composing">{{composing?'收起':'＋ 提问'}}</button>
   </div>
   <p v-if="error" role="alert" class="banner warning">{{error}}</p>

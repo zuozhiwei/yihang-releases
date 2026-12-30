@@ -322,6 +322,7 @@ func (a *app) editMember(w http.ResponseWriter, r *http.Request, u user) error {
 }
 
 type notification struct {
+	QuestionID     int64   `json:"questionId,omitempty"`
 	JobID          string  `json:"jobId,omitempty"`
 	ID             int64   `json:"id"`
 	Kind           string  `json:"kind"`
@@ -333,9 +334,45 @@ type notification struct {
 	CreatedAt      string  `json:"createdAt"`
 }
 
+// The learning map needs two previews, not the full inbox or reply bodies.
+func (a *app) notificationSummary(w http.ResponseWriter, r *http.Request, u user, unread int) error {
+	type preview struct {
+		ID      int64  `json:"id"`
+		Message string `json:"message"`
+		JobID   string `json:"jobId,omitempty"`
+		TaskID  string `json:"taskId,omitempty"`
+	}
+	items, err := readRows(r.Context(), a.db, `
+        SELECT id,message,COALESCE(job_id,''),task_id FROM notifications
+        WHERE user_id=?1 AND read_at IS NULL AND id IN (
+            SELECT max(id) FROM notifications WHERE user_id=?1 AND job_id IS NOT NULL
+            UNION ALL
+            SELECT max(id) FROM notifications WHERE user_id=?1 AND kind='assignment' AND read_at IS NULL
+        )`, func(rows *sql.Rows) (preview, error) {
+		var v preview
+		err := rows.Scan(&v.ID, &v.Message, &v.JobID, &v.TaskID)
+		return v, err
+	}, u.ID)
+	if err != nil {
+		return err
+	}
+	var assigned int
+	if err := a.db.QueryRowContext(r.Context(), "SELECT count(*) FROM notifications WHERE user_id=? AND kind='assignment' AND read_at IS NULL", u.ID).Scan(&assigned); err != nil {
+		return err
+	}
+	return respond(w, 200, map[string]any{"items": items, "unreadQuestions": unread, "assignmentCount": assigned})
+}
+
 func (a *app) notifications(w http.ResponseWriter, r *http.Request, u user) error {
+	var unread int
+	if err := a.db.QueryRowContext(r.Context(), "SELECT count(*) FROM notifications WHERE user_id=? AND question_id IS NOT NULL AND read_at IS NULL", u.ID).Scan(&unread); err != nil {
+		return err
+	}
+	if r.URL.Query().Get("summary") == "1" {
+		return a.notificationSummary(w, r, u, unread)
+	}
 	limit, offset := pagination(r)
-	items, err := readRows(r.Context(), a.db, `SELECT id,kind,message,COALESCE(submission_id,''),read_at,created_at,task_id,COALESCE(organization_id,''),COALESCE(job_id,'')
+	items, err := readRows(r.Context(), a.db, `SELECT id,kind,message,COALESCE(submission_id,''),read_at,created_at,task_id,COALESCE(organization_id,''),COALESCE(job_id,''),COALESCE(question_id,0)
 		FROM notifications n WHERE user_id=?
         AND (kind<>'review_requested' OR EXISTS(SELECT 1 FROM manual_review_assignments a
             WHERE a.submission_id=n.submission_id AND a.reviewer_id=n.user_id))
@@ -347,18 +384,18 @@ func (a *app) notifications(w http.ResponseWriter, r *http.Request, u user) erro
         ))
         ORDER BY id DESC LIMIT ? OFFSET ?`, func(rows *sql.Rows) (notification, error) {
 		var v notification
-		err := rows.Scan(&v.ID, &v.Kind, &v.Message, &v.SubmissionID, &v.ReadAt, &v.CreatedAt, &v.TaskID, &v.OrganizationID, &v.JobID)
+		err := rows.Scan(&v.ID, &v.Kind, &v.Message, &v.SubmissionID, &v.ReadAt, &v.CreatedAt, &v.TaskID, &v.OrganizationID, &v.JobID, &v.QuestionID)
 		return v, err
 	}, u.ID, u.Role == "admin", u.Role == "admin", limit, offset)
 	if err != nil {
 		return err
 	}
-	return writeList(w, items)
+	return respond(w, 200, map[string]any{"items": items, "unreadQuestions": unread})
 }
 
 func (a *app) notificationRead(w http.ResponseWriter, r *http.Request, u user) error {
 	result, err := a.db.ExecContext(r.Context(), `UPDATE notifications SET read_at=COALESCE(read_at,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-		WHERE id=? AND user_id=?`, r.PathValue("id"), u.ID)
+		WHERE id=? AND user_id=? AND (?3='' OR question_id=?3)`, r.PathValue("id"), u.ID, r.URL.Query().Get("questionId"))
 	if err != nil {
 		return err
 	}
