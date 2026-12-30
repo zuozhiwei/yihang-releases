@@ -296,6 +296,12 @@ async function growth(admin,teacher,lead,peer,invite){
   await xp.locator('[name=reason]').fill('师徒关系演练')
   await button(xp,'写入账本').click()
   await staff.filter({hasText:'1000 XP'}).waitFor()
+  const defaults=admin.locator('[data-form=review-fallback]')
+  for(const [label,notice] of [['设为全站默认评审人','已设置全站默认评审人。'],['取消全站默认评审人','已取消全站默认评审人。']]){
+    admin.once('dialog',dialog=>dialog.accept())
+    await button(defaults,label).click()
+    await see(admin,notice)
+  }
   const fallback=admin.locator('[data-form=review-tasks]')
   await fallback.locator('[value=library-practice]').check()
   await button(fallback,'保存课程评审权限').click()

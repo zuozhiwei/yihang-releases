@@ -110,8 +110,9 @@
 普通人工及混合评分任务核验完成后按以下优先级分配，`reviewSource` 表示当前分配来源。所有路径都禁止自评，游客和已合并账号不能参与。
 
 1. `mentor` 分给所有已确认且通过该关卡相同 `taskVersion` 的师父。无需保持 XP 领先。
-2. `peer` 分给一位通过相同版本、云端 XP 严格更高的同学。已有合格人选时保持原分配。新分配优先选择待评任务较少的人，再按 XP 差距、通关时间和用户 ID 排序。
+2. `peer` 分给一位通过相同版本、云端 XP 严格更高的同学。已有合格人选时保持原分配。新分配将全站默认评审人留到最后一步，优先选择待评任务较少的人，再按 XP 差距、通关时间和用户 ID 排序。
 3. `course` 分给管理员明确授权该关卡的课程评审人。授权按任务 ID 覆盖各版本，允许首份作业在无人通关时得到评审。
+4. 前三步均无合适人选时，分给全站默认评审人。此类任务也返回 `course`，适用于所有关卡及其历史和后续版本。默认评审人若为合格师父，仍按第一步处理。没有配置或本人是提交者且无其他人选时，保留待分配提示并通知管理员。
 
 待评列表、人工提交详情、留言和组织中的作品入口都按当前分配判断权限。作者、已完成本次评审的账号和管理员保留相应查阅权限。提交评分时再次核对资格，一份提交只能保存一份评审，重复提交相同结果可安全重试。平台角色和专项评级资格不会直接授予普通作业评分权。
 
@@ -303,7 +304,8 @@ managed 仅汇总教师发布或所在组的项目，最近活动只取这些项
 | `POST /api/admin/content/import` | `content/seed/courses.json` 样式的分组文档 | 200 暂存后的草稿批次 |
 | `POST /api/admin/publish` | — | 200 实际发布变化，分配一次全局版本并记审计 |
 | `GET /api/admin/users` | 分页 | 200 账号记录、正式评审资格 `qualifications` 和授权的普通评审任务 ID 列表 `reviewTasks` |
-| `GET /api/admin/review-tasks` | 管理员 | 200 `{items:[{id,title,waiting,reviewers}]}`，含已发布人工任务、历史积压、已授权任务。waiting 为暂无评审人的数量 |
+| `GET /api/admin/review-tasks` | 管理员 | 200 `{items:[{id,title,waiting,reviewers}],fallbackReviewer}`，含已发布人工任务、历史积压、已授权任务。waiting 为暂无评审人的数量。全站默认评审人返回 `{id,username}` 或 `null` |
+| `PUT /api/admin/review-fallback` | 管理员提交 `{reviewerId,previousId}`，未设置时旧 ID 为空字符串，取消时新 ID 为空字符串 | 204 设置、替换或取消全站默认评审人，同一事务内记录审计并重算待审普通作业。原设置已变化时返回 409 |
 | `PUT /api/admin/users/{id}/review-tasks` | 管理员提交 `{taskIds:[...]}`，空数组撤销 | 204 替换本人负责的关卡，记录审计并重新分配待审作业 |
 | `GET /api/admin/users/{id}/replays?limit=10` | 仅管理员，按 `limit` 和 `offset` 分页 | 200 `{items:[...]}`，仅含该学生有 `replay` 的提交摘要，省略 `snapshot`，按提交时间倒序 |
 | `PUT /api/admin/users/{id}/role` | `{role}` | 204 |

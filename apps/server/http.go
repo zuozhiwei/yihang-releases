@@ -257,6 +257,7 @@ func (a *app) routes() http.Handler {
 	route(m, "GET /api/admin/users", a.admin(a.users))
 	route(m, "PUT /api/admin/users/{id}/role", a.admin(a.editRole))
 	route(m, "GET /api/admin/review-tasks", a.admin(a.reviewTasks))
+	route(m, "PUT /api/admin/review-fallback", a.admin(a.editReviewFallback))
 	route(m, "PUT /api/admin/users/{id}/review-tasks", a.admin(a.editReviewTasks))
 	route(m, "PUT /api/admin/users/{id}/qualifications", a.admin(a.editQualifications))
 	route(m, "POST /api/admin/users/{id}/xp", a.admin(a.adjustXP))

@@ -41,7 +41,15 @@ func (a *app) reviewTasks(w http.ResponseWriter, r *http.Request, _ user) error 
 	if err != nil {
 		return err
 	}
-	return writeList(w, items)
+	var reviewer *fallbackReviewer
+	var value fallbackReviewer
+	err = a.db.QueryRowContext(r.Context(), `SELECT u.id,u.username FROM manual_review_fallback f JOIN users u ON u.id=f.reviewer_id`).Scan(&value.ID, &value.Username)
+	if err == nil {
+		reviewer = &value
+	} else if err != sql.ErrNoRows {
+		return err
+	}
+	return respond(w, 200, map[string]any{"items": items, "fallbackReviewer": reviewer})
 }
 
 func (a *app) editReviewTasks(w http.ResponseWriter, r *http.Request, u user) error {
@@ -87,6 +95,63 @@ func (a *app) editReviewTasks(w http.ResponseWriter, r *http.Request, u user) er
 			return err
 		}
 		return audited(ctx, tx, u, "course.reviewers", id, strings.Join(in.TaskIDs, ","))
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+type fallbackReviewer struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+}
+
+func (a *app) editReviewFallback(w http.ResponseWriter, r *http.Request, actor user) error {
+	var input struct {
+		ReviewerID *string `json:"reviewerId"`
+		PreviousID string  `json:"previousId"`
+	}
+	if err := decode(w, r, &input); err != nil {
+		return err
+	}
+	if input.ReviewerID == nil {
+		return bad("请选择全站默认评审人，传入空字符串可取消设置。")
+	}
+	ctx, next := r.Context(), *input.ReviewerID
+	err := mutation(ctx, a.db, func(tx *sql.Tx) error {
+		var previous string
+		if err := tx.QueryRowContext(ctx, "SELECT COALESCE((SELECT reviewer_id FROM manual_review_fallback),'')").Scan(&previous); err != nil {
+			return err
+		}
+		if previous == next {
+			return nil
+		}
+		if previous != input.PreviousID {
+			return conflict("全站默认评审人已变更，请刷新后再操作。")
+		}
+		if next == "" {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM manual_review_fallback WHERE singleton=1"); err != nil {
+				return err
+			}
+		} else {
+			current, err := a.loadUser(ctx, tx, next)
+			if err != nil {
+				return databaseError(err)
+			}
+			if current.Role == "guest" {
+				return denied()
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO manual_review_fallback(singleton,reviewer_id) VALUES(1,?)
+                ON CONFLICT(singleton) DO UPDATE SET reviewer_id=excluded.reviewer_id`, next); err != nil {
+				return err
+			}
+		}
+		if err := reroutePending(ctx, tx, ""); err != nil {
+			return err
+		}
+		return audited(ctx, tx, actor, "review.fallback", next, "previous="+previous)
 	})
 	if err != nil {
 		return err

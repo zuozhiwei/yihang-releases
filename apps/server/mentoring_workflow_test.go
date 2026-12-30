@@ -185,3 +185,89 @@ func TestReviewPriorityAndRevocation(t *testing.T) {
 	expect[ordinaryReview](t, api(h, "POST", path+"/review", peer.Token, grade), 200)
 	expect[failure](t, api(h, "GET", path, mentor.Token, nil), 403)
 }
+
+func TestReviewFallback(t *testing.T) {
+	a, h := testApp(t)
+	admin, learner := adminAccount(t, h), account(t, h, "student-final")
+	reserve, expert, peer := account(t, h, "last-reviewer"), account(t, h, "task-reviewer"), account(t, h, "other-peer")
+	guest := expect[loginResult](t, api(h, "POST", "/api/auth/guest", "", nil), 201)
+	set := func(actor loginResult, previous, next string, code int) {
+		t.Helper()
+		expect[any](t, api(h, "PUT", "/api/admin/review-fallback", actor.Token, map[string]string{"reviewerId": next, "previousId": previous}), code)
+	}
+	publishReviewFixture(t, a, manualCostTask)
+	submit := func(who loginResult, key string) submission {
+		t.Helper()
+		input := sampleSubmission(manualCostTask, key, "https://github.com/learner/course", manualCostTask)
+		return expect[submission](t, api(h, "POST", "/api/submissions", who.Token, input), 201)
+	}
+	check := func(s submission, who loginResult, source string) {
+		t.Helper()
+		var recipient, label string
+		var assignments, notices int
+		err := a.db.QueryRow(`SELECT count(*),coalesce(max(reviewer_id),''),coalesce(max(source),'') FROM manual_review_assignments WHERE submission_id=?`, s.ID).Scan(&assignments, &recipient, &label)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = a.db.QueryRow(`SELECT count(*) FROM notifications WHERE kind='review_requested' AND submission_id=?`, s.ID).Scan(&notices); err != nil {
+			t.Fatal(err)
+		}
+		expected := 1
+		if source == "" {
+			expected = 0
+		}
+		if assignments != expected || notices != expected || recipient != who.User.ID || label != source {
+			t.Fatalf("wrong assignment %d notices %d source %q wanted %q", assignments, notices, label, source)
+		}
+	}
+	work := submit(learner, "default-fallback-work")
+	check(work, loginResult{}, "")
+	set(learner, "", reserve.User.ID, 403)
+	set(admin, "", guest.User.ID, 403)
+	set(admin, "", "unknown", 404)
+	set(admin, "", learner.User.ID, 204)
+	check(work, loginResult{}, "") // the default reviewer must not grade their own submission
+	set(admin, learner.User.ID, reserve.User.ID, 204)
+	set(admin, "", expert.User.ID, 409)
+	set(admin, learner.User.ID, reserve.User.ID, 204)
+	check(work, reserve, "course")
+	grade := map[string]any{"decision": "passed", "feedback": "通过", "scores": fullReviewScores()}
+	path := "/api/submissions/" + work.ID
+	expect[submission](t, api(h, "GET", path, reserve.Token, nil), 200)
+	list := expect[struct {
+		Fallback *fallbackReviewer `json:"fallbackReviewer"`
+	}](t, api(h, "GET", "/api/admin/review-tasks", admin.Token, nil), 200)
+	if list.Fallback == nil || list.Fallback.ID != reserve.User.ID || list.Fallback.Username != reserve.User.Username {
+		t.Fatal("default reviewer missing")
+	}
+	set(admin, reserve.User.ID, "", 204)
+	check(work, loginResult{}, "")
+	expect[failure](t, api(h, "POST", path+"/review", reserve.Token, grade), 403)
+	set(admin, "", reserve.User.ID, 204)
+	passMentorTask(t, a, reserve, manualCostTask)
+	check(work, reserve, "course")
+	expect[any](t, api(h, "PUT", "/api/admin/users/"+expert.User.ID+"/review-tasks", admin.Token, map[string]any{"taskIds": []string{manualCostTask}}), 204)
+	check(work, expert, "course")
+	expect[failure](t, api(h, "GET", path, reserve.Token, nil), 403)
+	passMentorTask(t, a, peer, manualCostTask)
+	check(work, peer, "peer")
+	bindMentor(t, h, learner, reserve)
+	check(work, reserve, "mentor")
+	expect[ordinaryReview](t, api(h, "POST", path+"/review", reserve.Token, grade), 200)
+	check(work, loginResult{}, "")
+	set(admin, reserve.User.ID, expert.User.ID, 204)
+	check(work, loginResult{}, "")
+}
+
+func TestFallbackOnLaterCourse(t *testing.T) {
+	a, h := testApp(t)
+	admin, learner, reviewer := adminAccount(t, h), account(t, h, "new-course-student"), account(t, h, "new-course-reviewer")
+	expect[any](t, api(h, "PUT", "/api/admin/review-fallback", admin.Token, map[string]string{"reviewerId": reviewer.User.ID}), 204)
+	publishReviewFixture(t, a, manualCostTask)
+	input := sampleSubmission(manualCostTask, "later-manual-review", "https://github.com/learner/course", manualCostTask)
+	work := expect[submission](t, api(h, "POST", "/api/submissions", learner.Token, input), 201)
+	if work.NeedsReviewer || work.ReviewSource != "course" {
+		t.Fatal("new task did not inherit default reviewer")
+	}
+	expect[ordinaryReview](t, api(h, "POST", "/api/submissions/"+work.ID+"/review", reviewer.Token, map[string]any{"decision": "passed", "feedback": "通过", "scores": fullReviewScores()}), 200)
+}

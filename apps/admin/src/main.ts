@@ -43,6 +43,7 @@ let growth = new GrowthAdmin()
 let feedback = new FeedbackAdmin()
 let releases = new ReleaseAdmin()
 const brandMark = `<img class="brand-mark" src="${brand}" alt="">`
+type ReviewFallback = Pick<User, 'id' | 'username'>
 type ReviewTask = { id:string; title:string; waiting:number; reviewers:string }
 const state = {
   user: null as User | null,
@@ -56,6 +57,7 @@ const state = {
   drafts: null as Batch | null,
   users: [] as User[],
   reviewTasks: [] as ReviewTask[],
+  fallbackReviewer: null as ReviewFallback | null,
   selectedUser: '',
   ratings: [] as Rating[],
   rating: null as Rating | null,
@@ -325,13 +327,14 @@ function pagination(length: number) {
 
 function usersView() {
   const pending = state.reviewTasks.filter(task => task.waiting > 0)
+  const fallback = state.fallbackReviewer
   const user = state.users.find(item => item.id === state.selectedUser)
   return `<div class="workspace">
     <section class="panel records">
-      <div class="panel-heading"><div><h2>注册用户</h2><p>管理平台角色、课程评审和专项评级资格。</p></div></div>
+      <div class="panel-heading"><div><h2>注册用户</h2><p>全站默认评审人 · ${esc(fallback?.username ?? '尚未设置')}</p></div></div>
       ${pending.length ? `<div class="review-backlog" role="status"><strong>有作业等待分配</strong>
         ${pending.map(task => `<div>${esc(task.title)} · ${task.waiting} 份</div>`).join('')}
-        <p>选择一位合适的用户，为对应关卡指定评审人。提交者不能自评。</p></div>` : ''}
+        <p>可指定课程评审人或设置全站默认评审人。提交者不能自评。</p></div>` : ''}
       ${state.users.length ? `<ul class="record-list">${state.users.map(item => `<li><button data-action="select-user" data-id="${esc(item.id)}"
         class="${user?.id === item.id ? 'selected' : ''}"><span><strong>${esc(item.username)}</strong><small>${item.xp} XP</small></span><span class="badge">${esc(roleName(item.role))}</span></button></li>`).join('')}</ul>` :
         empty('当前页没有注册用户。')}
@@ -354,6 +357,12 @@ function usersView() {
               <small>${esc(task.id)} · ${task.reviewers ? '已指定 '+esc(task.reviewers) : '暂未指定'}</small></span></label>`).join('') || '<p class="muted">目前没有人工评审任务。</p>'}
           </fieldset>
           <button class="button" type="submit">保存课程评审权限</button>
+        </form>
+        <form class="separated" data-form="review-fallback">
+          <fieldset><legend>全站默认评审人</legend>
+            <p class="muted">当前为${fallback ? '「'+esc(fallback.username)+'」' : '未设置'}。普通作业没有合格师父、其他合格同学和指定课程评审人时，才交给此人。覆盖待分配作业和以后新增的关卡。不能自评，不影响专项评级。</p>
+          </fieldset>
+          <button class="button" type="submit">${user.id === fallback?.id ? '取消全站默认评审人' : '设为全站默认评审人'}</button>
         </form>
         <form class="separated" data-form="qualifications">
           <fieldset><legend>正式评级资格</legend><div class="check-grid">
@@ -544,10 +553,11 @@ async function loadSection() {
     case 'users': {
       const [users, tasks] = await Promise.all([
         request<List<User>>('/api/admin/users' + pageParams()),
-        request<List<ReviewTask>>('/api/admin/review-tasks'),
+        request<List<ReviewTask> & { fallbackReviewer?: ReviewFallback | null }>('/api/admin/review-tasks'),
       ])
       state.users = users.items ?? []
       state.reviewTasks = tasks.items ?? []
+      state.fallbackReviewer = tasks.fallbackReviewer ?? null
       break
     }
     case 'ratings':
@@ -615,6 +625,7 @@ function signedOut() {
   navigateCatalog('stages')
   state.users = []
   state.reviewTasks = []
+  state.fallbackReviewer = null
   state.ratings = []
   state.rating = null
   state.revision = null
@@ -923,6 +934,18 @@ app.addEventListener('submit', event => {
         await request(user + '/role', 'PUT', { role: get(values, 'role') })
         await loadSection()
         return '已更新角色。'
+      case 'review-fallback': {
+        const candidate = state.users.find(item => item.id === state.selectedUser)
+        if (!candidate) throw new Error('请先选择账号。')
+        const previousId = state.fallbackReviewer?.id ?? ''
+        const clear = previousId === candidate.id
+        const prompt = clear ? '取消全站默认评审人后，仍无人可评的作业将提醒管理员处理。'
+          : '将「' + candidate.username + '」设为全站默认评审人，接收所有无人可评的普通作业。'
+        if (!confirm(prompt + '确认继续吗？')) return
+        await request('/api/admin/review-fallback', 'PUT', { reviewerId: clear ? '' : candidate.id, previousId })
+        await loadSection()
+        return clear ? '已取消全站默认评审人。' : '已设置全站默认评审人。'
+      }
       case 'review-tasks':
         await request(user + '/review-tasks', 'PUT', { taskIds: values.getAll('taskIds') })
         await loadSection()
