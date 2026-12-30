@@ -1,0 +1,16 @@
+[Unit]
+Description=Allstack SQLite and package backup
+After=allstack.service
+
+[Service]
+Type=oneshot
+User=allstack
+Group=allstack
+ExecStart=/usr/bin/python3 /opt/allstack/backup.py
+UMask=0077
+PrivateTmp=true
+ProtectHome=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/allstack /var/lib/allstack
+TimeoutStartSec=15min

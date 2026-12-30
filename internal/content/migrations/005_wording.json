@@ -1,0 +1,228 @@
+{
+  "courses/archive-exercise-lesson": [
+    "16900ae0ca96bd6d39601d43cfb073cb5af9272d5559e14b73ff6a33b7321911",
+    "40dc003f32fad9a7546443b06d77e9bccf112eee9bac795b0a53c45c9dcc9c27"
+  ],
+  "courses/computer-course": [
+    "2aab75d98b4a72724c98b13b5f3bceb03125cd8a328d32d93d17fdc4c4595b42",
+    "26407e4d74559afa7e9816267e006578024eb02f6ff0c6559628ba3ef1091590"
+  ],
+  "courses/css-cards-lesson": [
+    "45e2e057c6a13d6ee919969fa0a5961ba906788f0108a9a605f650f855052aa4"
+  ],
+  "courses/css-connect-lesson": [
+    "c74c6ceb34df67c471d662d83ca2b3727f3e2f3ef4e6ae6ad0c3637c057f4a45"
+  ],
+  "courses/css-layout-lesson": [
+    "adb6b035e7b6860a0c899d4e10994f686f48b17637b438e30dd740c050876f88"
+  ],
+  "courses/css-mobile-lesson": [
+    "758e961ed4b8c032089836db88a5a9ea4faa5f14fe90e2f5cc35508a937eda65"
+  ],
+  "courses/data-course": [
+    "1299fd1e4789cbceecc8a6257a7d6d132e304b18f14265c4a8c43f1393578277"
+  ],
+  "courses/deploy-course": [
+    "1ef947afc58f7f782923f6ad075eca8f7e75b24a98a9343f0d1d4f0b9247f401"
+  ],
+  "courses/file-workspace-lesson": [
+    "06a2cfc924079d3029f00bde3b280dae7fa1aeaeb84e50e0bedeaaf8f5f1acae",
+    "b58dd6dc021d305d6b35512a5dfebb08731be5d3edecee09176163408a355a05"
+  ],
+  "courses/file-workspace-verify": [
+    "bb0a6dcc6d3913f6c4e0f581b99daf42a33b3281d74b15f595e7dea849023e52",
+    "b5963ea64273e2cefc39a92f58bea7036a9dcb5fd1b92ac0977133ae9590b972"
+  ],
+  "courses/first-github": [
+    "3f992b81a6d3e4329599d830545788a186534c82173b4ffd3b81555ec8ee1837",
+    "86619f3fccbc4cfd5810fa2816c4dcfd9406bdcd8db8345938d2a1eb70dc4651"
+  ],
+  "courses/first-note-lesson": [
+    "2ac07552516bc94f55004bef5ff0b2e23766dbe7026aa6e5d2ab82d794a158fa",
+    "5e7b8dcf4d8fa4289079bc9cbc66f91c634edb6d8f898a22574a0b73f3a881d1"
+  ],
+  "courses/fix-extension-lesson": [
+    "ded3ecb6d8aadc7fe07312a74f3f01ce8fa9eccb76657e3e124e78ab7e6ab903",
+    "1ebdab614e9badef99e5f260f111da662209d1dcf194672765036519094a7b29"
+  ],
+  "courses/html-first-page-lesson": [
+    "18be1d00f91fdb685cfc664c1880c24375375e31a7740703485a4a38ca8c8575"
+  ],
+  "courses/html-goals-lesson": [
+    "f6ae5fec2e9c08d04d47f2b3c8134852a6ed3aeeb3739e1811b875f23eb15a71"
+  ],
+  "courses/html-intro-lesson": [
+    "4ea098f37442453d2a2bac700505a555bed4b2cdb0ef3a3ae9d4d68d787497f0"
+  ],
+  "courses/html-profile-lesson": [
+    "190e6a4bc871651cabb0745ff53fde895645fefa6a2fcf79de061401a6ef76a2"
+  ],
+  "courses/java-cost-lesson": [
+    "3cad2d9bbedfc1fe33ba2221eba02f592977616d097c465d5d066856e062d94d"
+  ],
+  "courses/java-course": [
+    "42d876bd21e51d40cbb431169dd2290e85875793072edfb2d1760c1c0e59486e"
+  ],
+  "courses/js-form-lesson": [
+    "9cb8d9abfd405c655e36b3b43da9841989eb76663f9952e4be11665a7acea58b"
+  ],
+  "courses/js-input-lesson": [
+    "b43bb9872e340fed71ef80842db6b63ca814f26eeda21d3daded5674bdb7bc42"
+  ],
+  "courses/js-submit-lesson": [
+    "2c6eeb9054d2ff4851920cd1516108bb211ee53cbea7b918c66227dc95397d20"
+  ],
+  "courses/js-trim-lesson": [
+    "bbe8c05334b358c07b916a50ee6d2b9cf9b2b23db17986026bc76f4dfd430f64"
+  ],
+  "courses/library-integration-lesson": [
+    "c214333bd837a160e99a4593b9d57a5a79f2bca3782c7fdc65e6d9665ebfc88b"
+  ],
+  "courses/linux-project-lesson": [
+    "04b6e7135f6666644cf5f59d44bd0c47477e024767f855cc93fbd94511fdcaa6"
+  ],
+  "courses/mysql-borrows-lesson": [
+    "83d11eef9c9570776337259e9d00a257390b68ec23292775595f2bf93146f458"
+  ],
+  "courses/nginx-proxy-lesson": [
+    "9646614b1b858744476d0be489993820e78557f971ef7b8462875cd85426b02e"
+  ],
+  "courses/spring-catalog-lesson": [
+    "f345dc42ea1c977058d7bc91182b1f4fb0163572e2a36d883233177e050f3d07",
+    "1b0fe5051b73ef50001985680f2cc160eb77e8339c3583a17e7032bc09a09c13"
+  ],
+  "courses/spring-course": [
+    "05cba9e4a22aa3cfba66f8e308f7918acb3bedd3851faaaa042aaafda4f984b2"
+  ],
+  "courses/sqlite-catalog-lesson": [
+    "4d5a77efdc911977fd76cacc12c88f52a04d7d12e9379030391b82503424f7c6"
+  ],
+  "courses/system-course": [
+    "6ae5d21338a94f0f10c0ac0cc7708d732a77330a986821b8bb9a92dae59ddffc"
+  ],
+  "courses/vue-catalog-lesson": [
+    "deb2731e73c7b63e3da82bcfbec6f4cef5b554ee37a046019b8f0d43f62dda67"
+  ],
+  "courses/vue-course": [
+    "d21e70e3b54c5630b2abaff15b3fe863ff392bd727ca706cb3ac93bad35c3bb9"
+  ],
+  "courses/web-course": [
+    "f8a524235ef101d973a50fa6367ecbadf398d5513a4c0b203fa3a616f158e37f"
+  ],
+  "courses/workspace-folders-lesson": [
+    "ac3b3fd0b9e5be3e5da7682b3cd2cf17f3143c17f8b86441c02f5c3d744ef01e",
+    "8e5537735545ddeca7eded4ab9ee256c1b5e0ac26f64630472aec0dda94c39b7"
+  ],
+  "courses/zip-practice-lesson": [
+    "374c94573c5c70e7c9d1972008e82c9f951fbcfa09c492d319c393ffa22b49c0",
+    "b738c3aa1f9e04ffe5d50698f4533e916ced3384d18403480cff7d4018f47b95"
+  ],
+  "projects/library-practice": [
+    "4557a4a93b4427a53cf025b92506022951617fe8581f7595839486f1df1543e9"
+  ],
+  "projects/library-rating": [
+    "2fa694514a20da5b3bafdfcd5c7037470d9572e0331161d7312cc0585d1666e2"
+  ],
+  "stages/computer": [
+    "55a4f996c46d5192a76b1541259c766e9593a2a875768429bad3054810301d14"
+  ],
+  "stages/data": [
+    "30b76038490ef07e9550ca1bb5ffc4318f9adbcb861804ebe4a056f01c9d1db4"
+  ],
+  "stages/deploy": [
+    "7348ae846ed10a90c1e6a34b00b8e13f1714c7f79048be4d724c74ccae010284"
+  ],
+  "stages/java": [
+    "cb77c3b583ef960a7f1ba209bf02d713a48e9c9a248407d9dc03424821cc393c"
+  ],
+  "stages/spring": [
+    "2b125dda8e2201a1f8b3b4b898b646fc1715d112e74129b8aa8935bec896e88f"
+  ],
+  "stages/system": [
+    "481372e37f09c2a7d850655e16b0f919199ccddd49d04cda2fa0775dc10a9a7d"
+  ],
+  "stages/vue": [
+    "6d3982c39db4ad1416b47aaf448325ede582405090dfae62961b89f8d92164c5"
+  ],
+  "stages/web": [
+    "a42ff60a4e8f977c0a260db4bd7fa483a79a945f6f9c9da8f83f9776f012b7ea"
+  ],
+  "tasks/archive-exercise": [
+    "bc6d1bcdd5d0a2fa4f21cfca03b54cf671f25eaac8f2c0a016a5a75acf8be687"
+  ],
+  "tasks/css-cards": [
+    "70c94515b743e401fa95546ae4f5750627f4f495e1a76a1b0946d5596a863311"
+  ],
+  "tasks/css-connect": [
+    "10b3cb9d62966f28c6233ae082aa90fb50207ee41a80462780143aae8fa06875"
+  ],
+  "tasks/css-layout": [
+    "35651fad6883cc761ca2a9020c21586b0a7fa27edfe29abf0aa4bcc2b3573224"
+  ],
+  "tasks/css-mobile": [
+    "2f1cdbbe5dad8d25159ca1d7d7e42802808b2047a68d4176a5928a75db174be3"
+  ],
+  "tasks/file-workspace": [
+    "51c8ebef43fa693ff8de0ae6d100fe810968c44b8ac7c2fd60b878cc28c68a8c"
+  ],
+  "tasks/first-note": [
+    "70413385beb76bdeeb52fb54aecd0e98a8e449da8dc1720745d7b064f42079e6"
+  ],
+  "tasks/fix-extension": [
+    "5b872299868ad472c03aa799aeea54b763f35feda7191d221d42e0547dfef58b"
+  ],
+  "tasks/html-first-page": [
+    "044205733766ec99b2b6084aee5f23a6643501e7be90d8634ffef7dc6f3ad229"
+  ],
+  "tasks/html-goals": [
+    "4621f9f14c4808d76b79957169a8bfa458333ad600c73e4ae7e070bdd223c9c6"
+  ],
+  "tasks/html-intro": [
+    "1c26d39803746921bc5d3dc1818fea650df25bf618dae2d4cdb387173c6be43e"
+  ],
+  "tasks/html-profile": [
+    "f6534cd848dd7a7a1bfe5ca156d73e2b7116f980e528a93e8becbca5da6086ff"
+  ],
+  "tasks/java-cost": [
+    "495c147806c6765f8d22643c935128d8f34144fb87586a2fc4da484db03ed7fc"
+  ],
+  "tasks/js-form": [
+    "106f603f2c0ce01497c8fee619e321fbc6feafe8a81f80eafb6b427b28a3e3ab"
+  ],
+  "tasks/js-input": [
+    "338fcaaf2e3a47227474da9477fad2e45d1b85512818bcd4e046a3986625e1b4"
+  ],
+  "tasks/js-submit": [
+    "73c2c072bcc6968bce7a2dfddb45308a936a4e1c9926339cd78b92c4c1c18336"
+  ],
+  "tasks/js-trim": [
+    "a51f193b076c6fbcfcad2e4beb83267bd671d3abd5f8cfb97f17b186218f617f"
+  ],
+  "tasks/library-integration": [
+    "f46c41758eae259a5b3b52de323db62ee5f71aae941e3a33c1f6cd9c6f0c9303"
+  ],
+  "tasks/linux-project": [
+    "be614593f6a47150d0a0649c53e9eaa5b51dc806e7a6593cd81ed1ed8b06c45b"
+  ],
+  "tasks/mysql-borrows": [
+    "f2b23039aa9995f7aa0a26b8cf3009782200a89ba876f1b6d4683903f69c9751"
+  ],
+  "tasks/nginx-proxy": [
+    "3a5737b5db147126d986fcf931747bcb085f96379692f6f1fb55444c6f313768"
+  ],
+  "tasks/spring-catalog": [
+    "6999094bb940ec83d61290b0320e648a4a1cc734c72154624c1d32118ef1d43e"
+  ],
+  "tasks/sqlite-catalog": [
+    "48acc08efa72a7a7d2d675542e469107d1db2a82b2bca9cf9b94ed05e6cc9f15"
+  ],
+  "tasks/vue-catalog": [
+    "f9e173e0e7f8374b384d5389dca0ef5c2448e2e08889791e992fcad0a8653229"
+  ],
+  "tasks/workspace-folders": [
+    "f8925f757a7487d4c4f2addd1cdb529af371678732c2d84839641c068ab86166"
+  ],
+  "tasks/zip-practice": [
+    "15eebfccde70fb0ca9202fa15046540dfd483688fd623c7ef1df9cecd0035dcc"
+  ]
+}

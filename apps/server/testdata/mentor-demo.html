@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一行 · 师徒演练</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f7fc;font:16px/1.65 system-ui,sans-serif;color:#292442}
+main{max-width:710px;margin:7vh auto;padding:22px}
+header,a{display:flex;align-items:center;gap:12px}
+header{font-weight:700;color:#6243c3;font-size:14px}
+.logo{position:relative;width:34px;height:34px;background:#7341ff;border-radius:10px}
+.logo:before,.logo:after{content:"";position:absolute;inset:15px 11px 15px 5px;background:white;border-radius:2px}
+.logo:after{inset:9px 5px 9px 8px;width:3px;left:auto;background:#ffc631}
+h1{margin:24px 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.32}
+p{margin:0 0 24px;color:#625e77}
+a{background:white;border:1px solid #e2dbef;color:#302652;border-radius:16px;padding:18px 21px;text-decoration:none;flex-wrap:wrap;gap:2px 12px}
+a:hover,a:focus-visible{border-color:#7951e9}
+main>a{background:#6041c4;color:white;border:none}
+b{font-size:20px}
+span{margin-left:auto;font-size:14px}
+small{flex:0 0 100%;opacity:.9;font-size:14px}
+section{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+footer{margin-top:22px;font-size:13px;color:#66627a}
+@media(max-width:480px){section{grid-template-columns:1fr}main{margin:0 auto}}
+</style>
+<main>
+  <header><i class="logo"></i>一行 · 本机师徒演练</header>
+  <h1>试试给徒弟批作业</h1>
+  <p>打开 river，进入「评审与评级」，选择 leaf_one 的作业。填好四项分数和评语，点「通过」。回到「师父与同学」就能看到出师记录。</p>
+  <a href="?as=river" target="_blank" rel="noopener"><b>river</b><span>60 XP　↗</span><small>有两份待评作业。leaf_one 是徒弟，leaf 是分配给你的同学。</small></a>
+  <section>
+    <a href="?as=maple" target="_blank" rel="noopener"><b>maple</b><span>80 XP　↗</span><small>指定课程评审人，负责 spring 的作业</small></a>
+    <a href="?as=leaf" target="_blank" rel="noopener"><b>leaf</b><span>30 XP　↗</span><small>没有师父，由已通关的 river 互评</small></a>
+    <a href="?as=spring" target="_blank" rel="noopener"><b>spring</b><span>60 XP　↗</span><small>与 river 同分，作业交给课程评审人</small></a>
+    <a href="?as=leaf_one" target="_blank" rel="noopener"><b>leaf_one</b><span>35 XP　↗</span><small>通过后获得 25 XP，追平 river 并出师</small></a>
+    <a href="?as=maple_one" target="_blank" rel="noopener"><b>maple_one</b><span>100 XP　↗</span><small>是 river 的师父，未通过本关，不能评审</small></a>
+    <a href="?as=bamboo" target="_blank" rel="noopener"><b>bamboo</b><span>5 XP　↗</span><small>已经向 river 申请拜师</small></a>
+  </section>
+  <footer>点账号可在新标签页体验另一方，切换后请点「刷新」。所有账号均为普通学生，GitHub 提交为模拟数据。数据仅存在本机临时库，关闭服务或运行两小时后清空。</footer>
+</main>
+<script>
+const as=new URLSearchParams(location.search).get('as')
+if(as&&[...document.links].some(link=>link.search==='?as='+as)){
+  const main=document.querySelector('main')
+  main.textContent='正在登录 '+as+'…'
+  fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:as,password:{{.}}})})
+    .then(async response=>{
+      const data=await response.json()
+      if(!response.ok)throw new Error(data.message)
+      sessionStorage.setItem('apprentice:session',JSON.stringify(data))
+      location.replace('/learn/#people')
+    }).catch(error=>{main.textContent='演练登录失败，请刷新重试。'+error.message})
+}
+</script>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f5ff">
+  <meta name="description" content="「一行」为零基础学习者提供从电脑操作、网页制作到应用部署的闯关教程。在线试学，或下载 Windows 和 macOS 学习器，离线练习、验收自己的作品。">
+  <title>一行{{if .Beta}} Beta 测试版{{end}} · 从第一行代码开始</title>
+  <link rel="icon" href="/home/brand.svg?v=cursor" type="image/svg+xml">
+  <link rel="stylesheet" href="/home/home.css">
+  <script src="/home/home.js" defer></script>
+</head>
+<body id="top">
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="m2.5 5.5 6-3 7 3 6-3v16l-6 3-7-3-6 3Zm6-3v16m7-13v16"/></symbol>
+  <symbol id="star" viewBox="0 0 16 16"><path fill="#27203d" d="M7 0h2v3h2v2h5v4h-2v2h-2v4H9v-2H7v2H4v-4H2V9H0V5h5V3h2Z"/><path fill="#ffbe32" d="M7 3h2v2h2v2h3v1h-2v2h-2v2H9v-1H7v1H6v-2H4V8H2V7h3V5h2Z"/><path fill="#fff598" d="M5 7h2v2H5zm2-2h2v2H7Z"/></symbol>
+  <symbol id="spark" viewBox="0 0 12 12"><path fill="currentColor" d="M5 0h2v4h2v1h3v2H9v1H7v4H5V8H3V7H0V5h3V4h2Z"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="/home/brand.svg?v=cursor" width="43" height="43" alt="">一行</a>
+    <nav aria-label="首页导航">
+      <a href="#top" aria-current="location">首页</a><a href="#download">下载学习器</a><a href="#roadmap">学习路线</a><a href="#faq">常见问题</a>
+    </nav>
+    <a class="web" href="/learn/">进入网页版<svg class="icon" aria-hidden="true"><use href="#up-right"/></svg></a>
+    <button class="menu" aria-label="展开导航" aria-expanded="false"><span></span></button>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="intro">
+    <div class="wrap landscape">
+      <div class="pitch">
+        <div class="eyebrow"><svg aria-hidden="true"><use href="#star"/></svg>零基础友好的编程闯关课{{if .Beta}} · Beta 测试版{{end}}</div>
+        <h1 id="intro">从<span>第一行</span><br>代码开始<i aria-hidden="true"></i></h1>
+        <p>从新建文件夹到部署网站，沿着学习地图逐关练习。写完代码就能验收，断网也能继续学。</p>
+        <div class="actions">
+          <a class="button primary" href="#download" id="quick"><svg class="icon" aria-hidden="true"><use href="#down"/></svg><span>下载学习器</span></a>
+          <a class="button outline" href="#roadmap"><svg class="icon" aria-hidden="true"><use href="#map"/></svg>查看学习路线</a>
+        </div>
+        <ul class="stats" aria-label="课程概览">
+          <li><b>{{len .Stages}}</b> 个学习阶段</li><li><b>{{.Courses}}</b> 节课程</li><li><b>{{.Questions}}</b> 道练习</li>
+        </ul>
+      </div>
+      <div class="scene">
+        <img width="1536" height="1024" src="/home/island.c3c712986baa.webp" fetchpriority="high" alt="像素风学习营地，石阶从电脑旁通向山顶的橙色小旗">
+        <svg aria-hidden="true" class="spark one"><use href="#spark"/></svg><svg aria-hidden="true" class="spark two"><use href="#spark"/></svg>
+      </div>
+    </div>
+  </section>
+  <section id="download" class="wrap section">
+    <h2><svg aria-hidden="true"><use href="#star"/></svg>下载学习器<svg aria-hidden="true"><use href="#star"/></svg></h2>
+    <p class="subhead">{{if .Beta}}「一行」正在 Beta 测试中。请按系统选择版本，遇到问题可在学习器里点「问题反馈」。{{else}}选择适合你电脑的「一行」版本，下载后即可开始练习。{{end}}</p>
+    <div class="platforms">
+    {{range .Channels}}
+      <article class="package" data-platform="{{.Platform}}">
+        <div class="platform">
+          {{if eq .Name "macOS"}}
+          <svg class="mark apple" viewBox="0 0 32 32" aria-hidden="true"><path d="M21.5 1.5a7 7 0 0 1-1.7 5 5.8 5.8 0 0 1-4.6 2.2 6.7 6.7 0 0 1 1.7-4.8c1.1-1.3 3-2.3 4.6-2.4ZM27.4 22.9c-.5 1.6-1.2 2.9-2.3 4.4-1.4 2-2.6 3.5-4.6 3.5-1.8 0-2.6-1.2-5-1.2-2.3 0-3.2 1.2-4.9 1.2-2 0-3.2-1.5-4.6-3.4C1.9 21.5 1.5 14 5.8 10.8a7.6 7.6 0 0 1 5.1-1.9c1.8 0 3.7 1.3 4.8 1.3 1 0 3.3-1.5 5.5-1.5 2.1 0 4.3.9 5.9 3-5.4 3.1-4.9 9.1.3 11.2Z"/></svg>
+          {{else if eq .Platform "windows-x64-portable"}}
+          <svg class="mark portable" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(40 20 20)" stroke="#6645d5" stroke-width="2.7" stroke-linejoin="round"><path fill="#eeeaff" d="M13 2h14v12H13Z"/><path fill="#7958e8" d="M10 13h20v15a10 10 0 0 1-20 0Z"/><path d="M17 6v4m6-4v4"/><circle cx="20" cy="30" r="2.4" stroke="none" fill="white"/></g></svg>
+          {{else}}
+          <svg class="mark windows" viewBox="0 0 32 32" aria-hidden="true"><path d="M1 1h14v14H1zm16 0h14v14H17zM1 17h14v14H1zm16 0h14v14H17z"/></svg>
+          {{end}}
+          <div><h3>{{.Name}} <span>{{.Format}}</span></h3><p>{{.Requirements}}</p></div>
+        </div>
+        <p class="guide">{{.Guide}}</p>
+        {{if .Release.URL}}
+        <a class="package-link" download href="{{.Release.URL}}" aria-label="下载 {{.Name}} {{.Format}} v{{.Release.Version}}"><svg class="icon" aria-hidden="true"><use href="#down"/></svg>下载 {{if eq .Name "macOS"}}DMG{{else}}EXE{{end}}</a>
+        <div class="meta"><span>v{{.Release.Version}} · {{.Size}}</span><button class="details" aria-haspopup="dialog">版本详情</button></div>
+        <dialog>
+          <button class="close" aria-label="关闭">×</button>
+          <h3>{{.Name}} {{.Format}} · v{{.Release.Version}}</h3>
+          <p>{{.Release.Filename}} · {{.Size}}</p>
+          {{if .Release.Notes}}<h4>更新说明</h4><p class="notes">{{.Release.Notes}}</p>{{end}}
+          <h4>SHA-256 文件校验值</h4><code>{{.Release.SHA256}}</code>
+          <a class="package-link" download href="{{.Release.URL}}">下载此版本</a>
+        </dialog>
+        {{else}}
+        <div class="unavailable">此版本暂未开放下载</div>
+        <div class="meta"><a href="/learn/">先用网页版学习 ↗</a></div>
+        {{end}}
+      </article>
+    {{end}}
+    </div>
+    <p class="hint">Mac 用户可在苹果菜单的「关于本机」查看芯片。M 系列选 Apple 芯片，Intel 处理器选 Intel 芯片。<br>也可以先<a href="/learn/">在线试学</a>，需要检查电脑上的作品时再下载。</p>
+  </section>
+  <section id="roadmap" class="section">
+    <div class="wrap">
+      <h2><svg aria-hidden="true"><use href="#star"/></svg>学习路线<svg aria-hidden="true"><use href="#star"/></svg></h2>
+      <p class="subhead">先练一个小技能，再把它用在自己的项目里。</p>
+      <ol class="journey">
+      {{range .Stages}}
+        <li><span>{{printf "%02d" .Number}}</span><div><h3>{{.Name}}</h3><p>{{.Summary}}</p></div></li>
+      {{end}}
+      </ol>
+      <a class="button primary" href="/learn/">打开学习地图<svg class="icon" aria-hidden="true"><use href="#up-right"/></svg></a>
+    </div>
+  </section>
+  <section id="faq" class="wrap section">
+    <h2><svg aria-hidden="true"><use href="#star"/></svg>常见问题<svg aria-hidden="true"><use href="#star"/></svg></h2>
+    <div class="answers">
+      {{if .Beta}}<details><summary>如何反馈错误或崩溃？</summary><p>在登录页或学习页面点「问题反馈」。发生异常时，重新打开学习器即可查看本机保留的异常摘要。你可以补充复现步骤，检查内容后再发送。请勿填写账号密码、密钥或私人信息。</p></details>{{end}}
+      <details><summary>完全没学过编程，可以从哪里开始？</summary><p>在学习地图打开「找到学习目录」，先练习整理文件和解压缩。等做出自己的网页，再学习如何用 Git 保存版本。第一关不需要安装开发工具。</p></details>
+      <details><summary>Windows 安装版和便携版怎么选？</summary><p>第一次使用推荐安装版，它会创建快捷方式，缺少 WebView2 时也能补装。便携版适合已有 WebView2 的电脑，双击就能打开。换电脑前先退出程序，连同旁边的「一行数据」文件夹一起复制。旧版升级后请保留原来的数据文件夹。两个版本的本地进度分开保存。</p></details>
+      <details><summary>断网后还能练习吗？</summary><p>桌面学习器可离线读课、做随包练习、复习错题和检查入门作品。联网后可同步学习记录。新发布或改过判题规则的题目可能需要联网作答。在线提交、加入班级和查看排行榜也需要网络。</p></details>
+      <details><summary>课程有更新，需要重新下载安装包吗？</summary><p>通常不用。网页版刷新后就能看到新课，桌面学习器联网启动时会同步，也可以在学习地图点「同步课程」。如果开启了离线练习，请先在「账号与设置」里关闭。</p></details>
+      <details><summary>学习器有新版，怎么保留学习记录？</summary>{{if .Beta}}<p>从旧版首次升级到 Beta 时，请先同步或备份学习记录，退出程序，再从本页下载相同安装方式的新版。安装 Beta 后，联网打开学习器就能收到后续更新提示。</p>{{end}}<p>收到更新提示后，保存手头的工作，点「更新并重启」即可，也能稍后在「账号与设置」里检查更新。已保存的进度、草稿和本地验收记录都会保留。</p><p>{{if not .Beta}}如果你用的是 0.2.1 或更早版本，请先退出程序，在这里下载同一种版本升级一次。{{end}}Windows 便携版放回原文件夹，保留程序旁的原数据文件夹。Mac 版先拖到「应用程序」中再打开。</p></details>
+      <details><summary>可以换电脑继续学吗？</summary><p>请在原设备注册账号并联网同步，再在新电脑登录同一账号。已经同步的进度会随账号恢复，未提交的作品文件请自行备份。</p></details>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><a href="#top" class="brand"><img src="/home/brand.svg?v=cursor" width="30" height="30" alt="">一行</a><a href="#top">回到顶部 ↑</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "catalog-checker-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"process.exit(1)\""
+  },
+  "dependencies": {"vue": "3.5.47"}
+}

@@ -1,0 +1,65 @@
+{
+  "courses/css-layout-lesson": [
+    "422cb07407fb87ae9c4d9da8b2b63a9c54408b37174ce6bceec61ae5bfe8ed52"
+  ],
+  "courses/deploy-course": [
+    "a06dcf1a24e264f3a67ee4e9b273c370aaec8b3a30774f67056197d90a4ce3c5"
+  ],
+  "courses/java-cost-lesson": [
+    "0aa1cfbd162eee39b115add5a6d0f9af3e0471a3d9eae4c92e4053c65312a45d"
+  ],
+  "courses/java-course": [
+    "f18281bfb7293f25ce69d9fc00a7d10dbf23304f5fd5ddb094ceef2972ffd09d"
+  ],
+  "courses/js-form-lesson": [
+    "a2e9cf2a21bd889561fa07a2a7ea3fa6503bdb18e91aebb3b9f27c5c0371ed64"
+  ],
+  "courses/library-integration-lesson": [
+    "e51ee5acdb79c4d0027d6649787d4c7e243b1b5dcf5bd221f95e0823f5b392e8"
+  ],
+  "courses/linux-project-lesson": [
+    "cd0a97514841094917f2d0e9c9ab520e624ce22a74dfa009c67ec779a4b942fa"
+  ],
+  "courses/nginx-proxy-lesson": [
+    "082ad0d078e1934855e1460d1ea1461deb56e04a5a2636a11c6ac5e3ee06b77a"
+  ],
+  "courses/spring-catalog-lesson": [
+    "f5d38ce669c9c2fb2bdee7477a68bd97781837097e0dbef3ee9b1bde7467f96e"
+  ],
+  "courses/spring-course": [
+    "12eb7a709ec5b94e331e793cdf98c1d784d3d1b64a091aeb3a1ee6e9cfab2e2c"
+  ],
+  "courses/system-course": [
+    "b3ab57de2eb2e023e54e1667cc07881f26c5f4a809a0e61c2117f7b2416ed58e"
+  ],
+  "courses/vue-catalog-lesson": [
+    "95ae75f0f160d2f38c778b77655f04c109b09d6ed141556b8ef0c4ca4ce27292"
+  ],
+  "courses/vue-course": [
+    "351bce06c3610666eca501e9e4ff240c4440bee33c2c50beeebb9b216b88fafa"
+  ],
+  "tasks/css-layout": [
+    "67ed5e90096158473d9c4a869922d93b9da1da8d00d531313d22dc59713606ac"
+  ],
+  "tasks/java-cost": [
+    "3c02e5452f0cd5e62a027477598abc35c2b7b80e848b6de2a29de6849bccc7a9"
+  ],
+  "tasks/js-form": [
+    "c5dc97c29e8907b29f03b06b70b726a07fe2361880f5d7b8f693862fbb7f0cc2"
+  ],
+  "tasks/library-integration": [
+    "913364f929ffec19427fea57b90f06fd54aee5d924015ac557df747bd88d3d9f"
+  ],
+  "tasks/linux-project": [
+    "f8e1c7013fbb8512061abd5acfddeec69aa291b27d77bc9c6d83ed53e5c8d473"
+  ],
+  "tasks/nginx-proxy": [
+    "813990c3c4e04b3b38a0249491d8b42c63960b77df6f81b7ebe33916bcf5e861"
+  ],
+  "tasks/spring-catalog": [
+    "42be5d33353cd05c3fd801938839d1b53a0ffbc37072f2b2f6d9fc9cefb7b596"
+  ],
+  "tasks/vue-catalog": [
+    "ade1fb7c7b3cd990fb71d5867a089b46cb537c7c70baa71a3fc370968e12cdd2"
+  ]
+}

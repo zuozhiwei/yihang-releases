@@ -1,0 +1,35 @@
+<script setup lang="ts">
+defineProps<{name:string; size?:number}>()
+const paths: {[key:string]:string} = {
+  keyboard:'M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
+  flame:'M13 2c1 5-4 7-4 11-2-1-2-4-2-4-6 6-2 13 5 13s11-7 5-14c0 2-1 3-1 3s1-5-3-9zM12 22c-3-1-4-4 0-8-1 3 5 5 0 8z',
+  star:'M12 2.5l3 6.1 6.7 1-4.9 4.7 1.2 6.6-6-3.1-6 3.1 1.2-6.6-4.9-4.7 6.7-1z',
+  medal:'M4 3h5l4 8M10 9L7 3m13 0h-5l-3 6m4 1 4-7M6 15a6 6 0 1012 0 6 6 0 00-12 0zm4 0 1.5 1.5L14 14',
+  lightbulb:'M9 17h6M10 21h4M8 14a6.5 6.5 0 118 0l-1 3H9zM12 17v-6',
+  logo:'M2 17l6-7 4 4 4-6 6 8M15 5h5v5',
+  map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+  jobs:'M4 6h16v15H4zM9 6V3h6v3M8 11l1.5 1.5L12 10M14 11h2M8 16h8',
+  projects:'M3 8a2 2 0 012-2h14a2 2 0 012 2v12H3zM8 6V3h8v3M3 12h18M10 12v2h4v-2',
+  growth:'M3 3v18h18M7 15l4-4 4 2 5-6M17 7h3v3',
+  people:'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M22 21v-2a4 4 0 00-3-4M16 3a4 4 0 010 8',
+  bell:'M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+  settings:'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',
+  folder:'M3 7V5h7l2 3h9v11H3z',
+  file:'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6',
+  code:'M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18',
+  arrow:'M4 12h15m-6-6 6 6-6 6',
+  back:'M20 12H5m6 6-6-6 6-6',
+  check:'M4 12l5 5L20 6',
+  chevron:'M9 5l7 7-7 7',
+  shield:'M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11zM9 11l2 2 4-4',
+  bolt:'M13 2L4 14h7l-1 8 10-12h-7z',
+  monitor:'M3 4h18v13H3zM8 21h8m-4-4v4',
+  terminal:'M3 5h18v14H3zM7 9l3 3-3 3m6 0h4',
+  database:'M4 6a8 3 0 0016 0 8 3 0 00-16 0v12a8 3 0 0016 0V6M4 12a8 3 0 0016 0',
+  flag:'M5 21V4l4-2 5 2 5-2v12l-5 2-5-2-4 2M5 6l4-2',
+  layers:'M2 8l10-5 10 5-10 5zm0 5l10 5 10-5M2 18l10 5 10-5',
+  refresh:'M20 6v5h-5M4 18v-5h5m10.2-2A7 7 0 006.6 5.4L4 8m16 8-2.6 2.6A7 7 0 014.8 13',
+  trophy:'M8 3h8v8a4 4 0 01-8 0zM8 5H3v2a4 4 0 005 4m8-6h5v2a4 4 0 01-5 4m-4 4v6m-4 0h8',
+}
+</script>
+<template><svg :width="size ?? 20" :height="size ?? 20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[name] ?? paths.file"/></svg></template>

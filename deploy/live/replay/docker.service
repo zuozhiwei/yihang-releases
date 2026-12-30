@@ -1,0 +1,20 @@
+[Unit]
+Description=Rootless Docker for Allstack replay
+
+[Service]
+Type=notify
+NotifyAccess=all
+Environment=PATH=/opt/allstack-docker/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_NET=slirp4netns
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_DISABLE_HOST_LOOPBACK=true
+ExecStart=/opt/allstack-docker/bin/dockerd-rootless.sh --host=unix:///run/allstack-replay/docker.sock --group=0 --exec-opt=native.cgroupdriver=systemd --log-driver=none --bridge=none --iptables=false --ip6tables=false
+Delegate=yes
+KillMode=mixed
+TimeoutStartSec=90
+TimeoutStopSec=35
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,25 @@
+form[data-form=entity] [hidden]{display:none!important}
+.micro-create,.micro-row,.micro-actions,.micro-option,.micro-pick,.micro-option label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.micro-create{padding:0 15px 14px}
+.micro-row{justify-content:space-between;margin:4px 0 12px}
+[data-micro-editor]{container:micro / inline-size}
+[data-micro-editor] .micro-actions{margin-block:6px}
+[data-micro-card],[data-micro-preview]{padding:16px;border-radius:12px;border:1px solid var(--line);background:#f7faf8;margin:12px 0}
+[data-micro-card] fieldset{background:white;padding:12px}
+[data-micro-editor] input[type=radio]{accent-color:var(--green);width:17px;height:17px;flex:none}
+.micro-option,.micro-pick{font-size:13px;margin-bottom:10px}
+.micro-option input[type=text]{flex:1 1 120px;min-width:0;border:1px solid #c4d3cb;padding:8px;border-radius:8px}
+.micro-option label{gap:2px}
+.micro-pick{cursor:pointer;padding:10px;border-radius:9px;background:white;border:1px solid var(--line);flex-wrap:nowrap;overflow-wrap:anywhere;white-space:pre-wrap}
+.micro-pick:has(:checked){border-color:var(--green);background:var(--subtle)}
+[data-micro-preview]{border-color:#89b79e;background:var(--subtle)}
+[data-micro-preview] :is(h3,pre){white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}
+[data-micro-preview] pre{padding:12px;background:#183b31;color:#edfff9;border-radius:8px;font-size:13px}
+[data-micro-status],.micro-pass,.micro-retry,.micro-error{font-size:14px;font-weight:600;overflow-wrap:anywhere;color:var(--green)}
+.micro-retry,.micro-error{color:var(--danger)}
+.micro-error:empty{display:none}
+@container micro (max-width:405px){
+  [data-micro-card]{padding:10px}
+  .micro-option input[type=text]{order:-1;flex-basis:100%}
+  .micro-option{justify-content:space-between}
+}

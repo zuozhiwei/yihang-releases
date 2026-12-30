@@ -1,0 +1,127 @@
+.jobs {
+  display: grid;
+  gap: 17px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.jobs :is(.panel-heading, .job-row, .job-actions) {
+  flex-wrap: wrap;
+}
+.jobs .panel-heading > div:first-child { flex: 1 1 205px; }
+.jobs .panel-heading > h2 { flex: 1 1 150px; }
+.jobs .badge { font-size: 12px; font-weight: 600; }
+.jobs .badge.returned { background: #fff0e8; color: #993d19; }
+.jobs .badge.submitted { background: #e9efff; color: #334b8a; }
+.jobs .badge.open { background: #e1f4ee; color: #196048; }
+.job-actions, .job-row { display: flex; align-items: center; gap: 8px; }
+.job-row { justify-content: space-between; }
+.job-workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(275px, 1fr); gap: 17px; align-items: start; }
+.job-column { display: grid; gap: 17px; min-width: 0; }
+.job-section { padding: 0 19px 19px; }
+.jobs .panel-heading + .job-section { padding-top: 0; }
+.job-section > :last-child { margin-bottom: 0; }
+.jobs .multiline { font-size: 14px; }
+.job-record + .job-record { border-top: 1px solid var(--line); margin-top: 15px; padding-top: 15px; }
+.job-record p { margin-top: 5px; }
+.job-description { color: var(--muted); font-size: 13px; }
+.job-group-guide { padding: 10px 13px; background: #f3f8f4; border-radius: 9px; }
+.job-group-guide a { font-weight: 700; margin-right: 8px; }
+.job-checks + .job-group-guide, .jobs .callout { margin-top: 13px; }
+.job-deadline { color: var(--danger); }
+.job-board { padding: 0 12px 12px; }
+.job-board-button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(200px, 1.6fr) minmax(110px, .85fr) minmax(120px, .8fr) 78px 16px;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  padding: 15px 12px;
+  color: inherit;
+}
+.job-board-button:hover { background: var(--subtle); }
+.job-board-button strong, .job-board-button small { display: block; }
+.job-board-button small { font-size: 12px; margin-top: 4px; }
+.job-board-button .badge { justify-self: start; }
+.job-board-button svg { width: 16px; height: 16px; color: var(--green); }
+.job-board-button + .job-board-button { border-top: 1px solid #ebf0ec; }
+.jobs .tabs { margin-bottom: 0; }
+.job-brief { background: linear-gradient(113deg, #fff 35%, #edf6ee); }
+.job-brief h2 { font-size: 23px; }
+.job-brief .eyebrow { margin-top: 0; }
+.job-brief .job-section { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.job-brief strong { display: block; margin-top: 2px; font-size: 15px; }
+.job-checks { display: grid; gap: 10px; padding-left: 21px; margin: 0; }
+.job-checks li::marker { font-weight: 700; color: var(--green); }
+.jobs :is(summary, legend) { font-weight: 650; }
+.jobs summary { cursor: pointer; }
+.jobs summary small { font-weight: 400; }
+.job-comments { max-height: 425px; overflow-y: auto; }
+.job-message { padding: 11px 13px; background: #f6f8f6; border-radius: 9px; }
+.job-message + .job-message { margin-top: 10px; }
+.job-message p { margin-top: 4px; }
+.job-message.own { background: #edf5ee; }
+.job-message strong { font-size: 13px; }
+.job-danger { margin-top: 14px; color: var(--danger); }
+.job-danger .field { margin-top: 11px; }
+.job-review fieldset { background: #fcfdfc; padding: 14px; }
+.job-review fieldset p { margin-block: 0 12px; }
+.job-review .check { min-height: 35px; border-radius: 9px; border: 1px solid var(--line); padding: 6px 10px; background: white; cursor: pointer; }
+.job-review .check:has(:checked) { border-color: #659777; color: var(--deep); background: var(--subtle); }
+.job-review .check input { accent-color: var(--green); margin: 0; }
+.job-review .check.reject:has(:checked) { border-color: #cc907a; color: var(--danger); background: #fff4ec; }
+.job-review .check.reject input { accent-color: var(--danger); }
+.jobs :is(.job-review > p, .job-review .job-actions) { margin-block: 8px 13px; }
+.jobs .job-comments:not(:first-child) { margin-top: 15px; }
+.job-review .field:last-child { margin-bottom: 0; }
+.job-form-error { margin-top: 10px; color: var(--danger); font-size: 13px; }
+.job-form-error:empty { display: none; }
+.jobs details > summary + * { margin-top: 12px; }
+.jobs .job-delivery { border: 1px solid var(--line); border-radius: 10px; padding: 13px; }
+.jobs .job-delivery + .job-delivery { margin-top: 12px; }
+.jobs .job-delivery summary small { margin-left: 6px; }
+.jobs .job-delivery .evidence { margin-bottom: 0; }
+.jobs .job-review { border-top: 1px solid var(--line); padding-top: 17px; margin-top: 17px; }
+.jobs .job-review h3 { font-size: 16px; }
+.job-balance {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--subtle);
+}
+.job-balance strong, .job-payout > .job-row strong {
+  color: var(--deep);
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+.job-settlement :is(.job-description, details) { margin-top: 10px; }
+.job-payout { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.job-payout h3 { flex: 1 1 80px; font-size: 16px; }
+.job-payout .fields { margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); }
+.job-payout .check { align-items: start; cursor: pointer; }
+.job-payout .check input { flex: none; margin: 2px 0 0; }
+.job-payment-entry { margin-top: 9px; background: #f6f8f6; padding: 11px 12px; border-radius: 9px; font-size: 13px; }
+.job-payment-entry p { margin-top: 4px; }
+@media (max-width: 1080px) {
+  .job-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 940px) {
+  .job-board-button { grid-template-columns: minmax(0, 1fr) auto; }
+  .job-board-button svg { display: none; }
+  .job-board-button :nth-child(4) { grid-column: 2; grid-row: 1; justify-self: end; }
+}
+@media (max-width: 520px) {
+  .job-board-button { padding-inline: 6px; }
+  .job-board-button :nth-child(3) { text-align: right; }
+  .jobs .panel-heading { padding: 15px; }
+  .jobs .job-section { padding-inline: 15px; }
+  .job-review fieldset { padding: 11px; }
+  .job-brief .job-section { gap: 10px 16px; }
+}

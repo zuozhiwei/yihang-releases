@@ -1,0 +1,71 @@
+{
+  "stages": [
+    {
+      "id": "java",
+      "title": "Java 基础",
+      "summary": "写个借书费用计算器，看看为什么借 7 天免费，借 8 天就要收费。",
+      "order": 3
+    }
+  ],
+  "tasks": [
+    {
+      "id": "java-cost",
+      "title": "编写 Java 费用计算器",
+      "kind": "manual",
+      "order": 1,
+      "stageId": "java",
+      "directory": "java-cost",
+      "summary": "输入借阅天数，让程序算出要交多少钱。",
+      "goal": "别人照着你的 README 就能运行程序。输错天数时，也能看懂该怎么改。",
+      "prerequisites": [
+        "会用编辑器新建纯文本文件，能在指定文件夹里打开终端。第一节会带你检查 JDK。"
+      ],
+      "requirements": [
+        "在 java-cost 文件夹里新建 Main.java 源码文件。程序从命令行读入一个整数，表示借阅天数。",
+        "前 7 天免费，从第 8 天起每天收 2 元。",
+        "没填天数、填了负数或输入的内容不是整数时，给出相应提示。"
+      ],
+      "deliverables": [
+        "java-cost 文件夹里的 Main.java 源码文件",
+        "README.md，写明怎么编译、运行，试过哪些输入，得到了什么结果。"
+      ],
+      "standards": [
+        "按 README 里的命令能编译并运行程序。借 7 天的费用是 0 元，借 8 天是 2 元。",
+        "天数不合法时，程序能说明哪里填错了。"
+      ],
+      "commonErrors": [
+        "把第 7 天也算进了收费天数。",
+        "输入字母后，屏幕上只剩一长串异常信息。",
+        "只交了 Main.class，漏了 Main.java。"
+      ],
+      "rule": {
+        "cases": []
+      },
+      "evaluation": "manual",
+      "aiPolicy": "restricted",
+      "aiScope": "请自己完成练习，保留过程中的 Git 提交。可以请 AI 解释术语或报错，不要直接用它生成的整份答案。验收时，说说程序怎样判断天数是否合法，为什么第 8 天才收费。",
+      "xp": 25,
+      "tutorialXp": 5
+    }
+  ],
+  "courses": [
+    {
+      "id": "java-cost-lesson",
+      "stageId": "java",
+      "taskId": "java-cost",
+      "title": "Java 怎样读取命令行参数？",
+      "summary": "运行“java Main 8”，屏幕上却出现了 1。这个 1 是从哪儿来的？",
+      "order": 1,
+      "markdown": "## 先检查 JDK\n\n在 [Temurin 下载页](https://adoptium.net/temurin/releases/?version=21)选 JDK 21，下载与你的操作系统和处理器相符的安装包。装好后，重新打开终端，先运行 `java -version`，再运行 `javac -version`。\n\n两条命令都应该显示版本号 21。`javac` 负责把源码编译成字节码，`java` 负责运行程序。如果只找得到 `java`，先确认你装了完整的 JDK，再检查终端能否找到它的 `bin` 目录。\n\n## 在哪儿写程序？\n\n每个阶段各用一个 GitHub 仓库。还没建 Java 阶段的仓库，可以按第一阶段“第一次用 GitHub 交作业”的步骤，给这个阶段单独建一个公开仓库，比如 `java-lab`。用 GitHub CLI 登录，仓库地址选 HTTPS。已登录的同学可以直接用原来的账号。\n\n在电脑上打开这个仓库对应的文件夹，新建一个名为 `java-cost` 的文件夹。打开 `java-cost`，用代码编辑器新建一个文件，命名为 `Main.java`。在文件里输入下面的代码，保存。检查文件名和类名里的 `M` 都是大写，文件名末尾没有多出 `.txt`。\n\n```java\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(args.length);\n    }\n}\n```\n\n## 同一个程序，跑两次\n\n在 `java-cost` 文件夹里打开终端，运行 `javac Main.java`。编译成功时，终端通常不会显示任何消息，文件夹里会多出一个 `Main.class` 文件。\n\n- 运行 `java Main`，输出 `0`。\n- 运行 `java Main 8`，输出 `1`。\n\n程序把 `Main` 后面的内容收进了数组 `args`。`args.length` 数的是参数的个数。你传了一个 `8`，所以它打印的是 `1`。\n\n## 这次把 8 打印出来\n\n数组从 0 开始编号，第一个参数写作 `args[0]`。回到编辑器，改一改 `Main.java` 里打印参数个数的那一行。先判断 `args.length == 1`，满足条件时再打印 `args[0]`。想一想，没传参数时直接取第一项会怎么样？\n\n保存文件后，回到刚才的终端，先运行 `javac Main.java`，再运行 `java Main 8`。如果看到的还是 `1`，看看是不是只保存了文件，忘了重新编译。下一节还要接着改这份源码。"
+    },
+    {
+      "id": "java-course",
+      "stageId": "java",
+      "taskId": "java-cost",
+      "title": "借书第几天开始收费？",
+      "summary": "借 7 天免费，借 8 天收 2 元。用这两个数就能查出程序有没有多算一天。",
+      "order": 2,
+      "markdown": "## 先算一遍\n\n图书馆规定，前 7 天免费，从第 8 天起每天收 2 元。借了 20 天，其中有几天要收费？\n\n打开上一节的 `java-cost` 文件夹，在 `Main.java` 旁边新建一个文本文件，命名为 `README.md`。写上编译和运行命令，再照下面的样子列一张表。先填“预计收费”，等程序能跑了再填最后一栏。\n\n| 借阅天数 | 预计收费 | 程序输出 |\n| --- | --- | --- |\n| 0 | 自己算 | |\n| 7 | 0 元 | |\n| 8 | 2 元 | |\n| 20 | 自己算 | |\n\n## 两个方法各管一件事\n\n用编辑器打开 `Main.java`。上节课用 `main` 打印第一个参数，这次让它读入借阅天数，最后打印费用。\n\n1. 检查 `args.length`。只有一个参数时才继续，否则显示运行示例 `java Main 8`，再用 `return` 结束方法。\n2. 命令行里的 `8` 传进来时是字符串。用 `Integer.parseInt(args[0])` 把它转成整数。碰到 `abc` 这样的输入，用 `try` 和 `catch (NumberFormatException e)` 捕获异常，提示用户要输入整数。遇到负数，提示天数不能小于 0。这两种情况都要结束方法。\n3. 在 `Main` 类里另写一个方法 `static long fee(int days)`。找到 `main` 结束的右花括号，在它后面、整个类最后一个右花括号前面写。天数不超过 7 就返回 0，否则只把超过 7 天的部分乘以 `2L`。这里的 `L` 让 Java 用 `long` 做乘法。\n4. 回到 `main`，把检查过的天数传给 `fee`，打印它返回的费用，保存文件。\n\n## 请同学试试\n\n在 `java-cost` 文件夹里打开终端，执行 `javac Main.java`。从 `java Main 0` 开始，把 0 依次换成 7、8、20。再试 `java Main -1`、`java Main abc` 和 `java Main`。把每次的输入和屏幕上的结果记在 `README.md` 里，保存。\n\n请同学照着说明编译、运行，再挑一个表里没有的数试试。输入有误时，他能看懂该怎么改吗？\n\n把 `java-cost` 里的 `Main.java` 和 `README.md` 提交到 Java 阶段的仓库并推送到 GitHub。编译生成的 `Main.class` 不用提交。回到“提交与反馈”粘贴本次提交的链接，确认作品目录为 `java-cost`，点“提交评审”。"
+    }
+  ]
+}

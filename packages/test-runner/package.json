@@ -1,0 +1,22 @@
+{
+  "name": "@allstack/test-runner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.23.2"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare:chromium": "playwright install --only-shell chromium",
+    "test": "npm run build && node --test runner.test.mjs",
+    "bundle": "npm run build && node bundle.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  }
+}

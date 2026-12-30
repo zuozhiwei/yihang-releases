@@ -1,0 +1,56 @@
+.invite-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #98b6a4;
+  border-radius: 12px;
+  background: white;
+}
+.invite-picker .field { margin-bottom: 0; }
+.invite-picker [hidden] { display: none; }
+.invite-picker p, .invite-rosters summary { font-size: 13px; }
+.invite-picker > .button { justify-self: start; }
+.invite-note {
+  padding: 8px 12px;
+  background: var(--subtle);
+  border-radius: 8px;
+  color: var(--deep);
+}
+.invite-choices { display: grid; gap: 7px; }
+.invite-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.invite-choice:has(input:checked) { background: #f4f9f5; border-color: #accab5; }
+.invite-choice small { display: block; margin-top: 3px; font-size: 12px; }
+.invite-choice .field > span { position: absolute; clip-path: inset(50%); }
+.invite-choice .field select { padding-block: 6px; }
+.invite-summary { border-top: 1px solid var(--line); padding-top: 10px; }
+.invite-summary p + p { margin-top: 4px; }
+.invite-summary strong { color: var(--deep); }
+.invite-picker .check, .job-recruitment .check { cursor: pointer; align-items: flex-start; }
+.invite-picker .check input, .job-recruitment .check input { flex: none; margin: 2px 0 0; }
+.job-recruitment { scroll-margin-top: 14px; }
+.invite-rosters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr));
+  gap: 15px;
+}
+.invite-rosters h4 { margin: 0 0 10px; font-size: 14px; }
+.invite-rosters ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.invite-rosters li { background: #f6f8f6; border-radius: 9px; padding: 10px 12px; }
+.invite-rosters summary { color: var(--muted); margin-top: 6px; }
+.job-recruitment form .button { margin-top: 10px; }
+.invite-cancel, .invite-confirm { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line); }
+.invite-cancel summary, .invite-rosters summary:hover { color: var(--danger); }
+@media (max-width: 570px) {
+  .invite-choice, .invite-picker .fields { grid-template-columns: minmax(0, 1fr); }
+  .invite-picker .fields { gap: 12px; }
+  .invite-picker { padding: 11px; }
+}

@@ -1,0 +1,72 @@
+{
+  "stages": [
+    {
+      "id": "computer",
+      "title": "电脑基本使用与配置",
+      "summary": "把笔记和资料分开放，再打个压缩包，换个地方解压试试。",
+      "order": 1
+    }
+  ],
+  "tasks": [
+    {
+      "id": "zip-practice",
+      "title": "打包再打开",
+      "kind": "micro",
+      "order": 5,
+      "stageId": "computer",
+      "summary": "做一个 workshop.zip。解压后能直接找到 exercise.txt，打开还能读到原文。",
+      "evaluation": "micro",
+      "xp": 5,
+      "quiz": [
+        {
+          "type": "choice",
+          "prompt": "要让人打开 ZIP 就看到 exercise.txt，压缩前该选中什么？",
+          "options": [
+            "整个 computer-lab",
+            "archive-exercise 文件夹",
+            "仅 exercise.txt"
+          ],
+          "answers": [
+            "仅 exercise.txt"
+          ],
+          "hint": "选中整个文件夹时，文件夹的名字通常也会出现在压缩包里。",
+          "explanation": "只选 exercise.txt，打开 ZIP 就能看见它。要是把 archive-exercise 一起压进去，还得再进一层。"
+        },
+        {
+          "type": "choice",
+          "prompt": "原文件夹里也能解压，为什么还要另建一个空文件夹？",
+          "options": [
+            "防止误把原件当成还原成功的文件",
+            "让文件自动变小",
+            "空目录才能存放中文文件"
+          ],
+          "answers": [
+            "防止误把原件当成还原成功的文件"
+          ],
+          "hint": "原来就有一个 exercise.txt，你怎么确定打开的是刚解压的那份？",
+          "explanation": "空文件夹里原先什么都没有。解压后少了文件，一眼就能看出来，也不会覆盖原件。"
+        },
+        {
+          "type": "fill",
+          "prompt": "打包前，exercise.txt 里写着“归档练习”。解压后应读到什么？只填正文。",
+          "answers": [
+            "归档练习"
+          ],
+          "hint": "只填文件里的四个字，去掉引号，别写文件名。",
+          "explanation": "除了文件名，正文也得对得上。下一关记得把对比原文和解压结果的过程记下来。"
+        }
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "id": "zip-practice-lesson",
+      "stageId": "computer",
+      "taskId": "zip-practice",
+      "title": "换个空文件夹解压",
+      "summary": "把 exercise.txt 压成 ZIP，换个地方解压，检查文件位置和正文。",
+      "order": 1,
+      "markdown": "在 `computer-lab` 里新建 `archive-exercise`。打开它，把“归档练习”四个字存成 `exercise.txt`，不用写引号。\n\n:::macos\n在访达里只选中 `exercise.txt`，按住 Control 键点按它，选“压缩”。把生成的压缩包改名为 `workshop.zip`。\n:::\n:::windows\n在文件资源管理器里右键单击 `exercise.txt`，压缩为 ZIP 文件，取名 `workshop.zip`。\n:::\n:::other\n只选中 `exercise.txt`，压缩成 ZIP 文件，取名 `workshop.zip`。\n:::\n\n原文件留着做对照。在 `archive-exercise` 外面新建一个空文件夹，这样就不会把原件当成解压出来的文件。\n\n:::macos\n把压缩包复制到空文件夹里，双击这份副本解压。\n:::\n:::windows\n右键单击压缩包，选“全部提取”，把解压位置改成刚建的空文件夹。\n:::\n:::other\n把压缩包解压到刚建的空文件夹里。\n:::\n\n打开解压出来的 `exercise.txt`，和原文比一比。要是还得先打开 `archive-exercise`，可能把整个文件夹都压进去了。有的工具解压时会自动建一个 `workshop` 文件夹。看 ZIP 里面，第一层直接放着 `exercise.txt` 就对了。"
+    }
+  ]
+}

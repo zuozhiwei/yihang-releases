@@ -1,0 +1,9 @@
+{
+  "name": "allstack-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"dev":"vite --host 127.0.0.1 --port 5174","check":"tsc --noEmit","build":"npm run check && vite build","test":"node --experimental-strip-types --test tests/*.test.mjs"},
+  "dependencies": {"dompurify":"3.5.1","markdown-it":"15.0.3"},
+  "devDependencies": {"@types/markdown-it":"14.1.2","typescript":"6.0.3","vite":"8.4.1"}
+}

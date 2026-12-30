@@ -1,0 +1,161 @@
+{
+  "stages": [
+    {
+      "id": "computer",
+      "title": "电脑基本使用与配置",
+      "summary": "整理课程工程，认识文件类型，学会归档和恢复。",
+      "order": 1
+    }
+  ],
+  "tasks": [
+    {
+      "id": "workspace-folders",
+      "title": "找到学习目录",
+      "kind": "micro",
+      "order": 1,
+      "stageId": "computer",
+      "summary": "亲手建两个并排的文件夹。关掉窗口，再把它们找回来。",
+      "evaluation": "micro",
+      "xp": 5,
+      "quiz": [
+        {
+          "type": "choice",
+          "prompt": "想在同一窗口看到 notes 和 assets，应该打开哪个文件夹？",
+          "snippet": "computer-lab/\n  file-workspace/\n    notes/\n    assets/",
+          "options": [
+            "notes",
+            "file-workspace",
+            "computer-lab"
+          ],
+          "answers": [
+            "file-workspace"
+          ],
+          "hint": "从两个名字往上找第一行缩进更少的目录。",
+          "explanation": "file-workspace 是两个目录共同的上一层。打开它，就能同时看到笔记和素材。"
+        },
+        {
+          "type": "fill",
+          "prompt": "笔记放在 notes。给素材准备的文件夹叫什么？只填小写名称。",
+          "answers": [
+            "assets"
+          ],
+          "hint": "看看目录树里和 notes 对齐的名字，末尾有个 s。",
+          "explanation": "assets 用来存素材。保持名称和大小写一致，后续找文件就有了固定位置。"
+        },
+        {
+          "type": "choice",
+          "prompt": "小禾把素材目录建到了笔记目录里面。怎样让两个目录并排？",
+          "snippet": "file-workspace/\n  notes/\n    assets/",
+          "options": [
+            "在 assets 里再建 notes",
+            "把 assets 移到 notes 的上一层",
+            "把 notes 改名为 assets"
+          ],
+          "answers": [
+            "把 assets 移到 notes 的上一层"
+          ],
+          "hint": "改名不会改变目录的位置。想想移到哪一层，它们会有共同的上级。",
+          "explanation": "把 assets 移到 file-workspace 后，两个文件夹就属于同一层了。"
+        }
+      ]
+    },
+    {
+      "id": "file-workspace",
+      "title": "整理学习工作区",
+      "kind": "file",
+      "order": 4,
+      "stageId": "computer",
+      "directory": "file-workspace",
+      "summary": "创建能说明用途、扩展名正确的学习工作区。",
+      "goal": "创建能说明用途、扩展名正确的学习工作区。",
+      "prerequisites": [
+        "会打开系统文件管理器。"
+      ],
+      "requirements": [
+        "创建 notes 和 assets 两个子目录。把一份自制资料或 .gitkeep 放进 assets，避免 Git 忽略空目录。",
+        "在 notes 内建立 UTF-8 文本 readme.txt，首行写“我的学习笔记”。",
+        "开启扩展名显示后检查真实文件名。"
+      ],
+      "deliverables": [
+        "notes/readme.txt",
+        "assets/.gitkeep 或自制资料"
+      ],
+      "standards": [
+        "两个目录存在，assets 非空。notes/readme.txt 是 UTF-8 纯文本，第一行恰好是“我的学习笔记”。"
+      ],
+      "commonErrors": [
+        "误存成 readme.txt.txt。",
+        "选择了上一级目录。",
+        "Git 提交没有包含空目录。"
+      ],
+      "rule": {
+        "cases": [
+          {
+            "caseId": "notes",
+            "type": "file",
+            "path": "notes",
+            "kind": "directory"
+          },
+          {
+            "caseId": "assets",
+            "type": "file",
+            "path": "assets",
+            "kind": "directory",
+            "nonEmpty": true
+          },
+          {
+            "caseId": "note-text",
+            "type": "file",
+            "path": "notes/readme.txt",
+            "kind": "file",
+            "extension": ".txt",
+            "firstLine": "我的学习笔记"
+          }
+        ]
+      },
+      "evaluation": "auto",
+      "aiPolicy": "restricted",
+      "aiScope": "先自己完成并保留过程提交。可请 AI 解释术语或报错，禁止直接使用生成的完整答案。验收时应能说明关键步骤。",
+      "xp": 20,
+      "tutorialXp": 5
+    }
+  ],
+  "courses": [
+    {
+      "id": "file-workspace-lesson",
+      "stageId": "computer",
+      "taskId": "file-workspace",
+      "title": "找到自己的学习目录",
+      "summary": "先在电脑上建出一个能找回来、能放心公开的练习位置。",
+      "order": 1,
+      "markdown": "## 把文件放在哪里\n\n每个阶段用一个文件夹，里面按关卡再建子目录。这样你和同学都能找到某次作业。这次请新建一个空文件夹，只放练习材料。\n\n:::macos\n1. 打开“访达”（Finder），按 Shift + Command + O 进入“文稿”。\n:::\n:::windows\n1. 按 Win + E 打开文件资源管理器，进入“文档”。\n:::\n:::other\n1. 打开文件管理器，进入自己有写入权限的练习目录。\n:::\n2. 新建文件夹，取名 `computer-lab`。它会成为本阶段的仓库根目录。双击进入，再建一个名叫 `file-workspace` 的文件夹。\n3. 进入 `file-workspace`，新建 `notes` 和 `assets` 两个文件夹。它们应该出现在同一层。\n\n```text\ncomputer-lab/\n  file-workspace/\n    notes/\n    assets/\n```\n\n## 试着自己找一次\n\n关闭这个窗口，重新打开刚才的目录，找回 `notes`。向上退一层，能同时看到 `notes` 和 `assets` 就找对了。如果只看到 `file-workspace`，还要进入一层。\n\n先别把身份证、聊天截图、真实客户资料放进来。后面会把练习发到公开仓库。"
+    },
+    {
+      "id": "computer-course",
+      "stageId": "computer",
+      "taskId": "file-workspace",
+      "title": "建立笔记并检查扩展名",
+      "summary": "保存一份 UTF-8 纯文本，再确认它的真实文件名。",
+      "order": 2,
+      "markdown": "## 显示完整的文件名\n\n:::macos\n打开“访达”（Finder），在菜单栏选“访达 → 设置 → 高级”，勾选“显示所有文件扩展名”。文件名最后的 `.txt` 表示它是文本文件。\n:::\n:::windows\n按 Win + E 打开文件资源管理器，在“查看 → 显示”中勾选“文件扩展名”。文件名最后的 `.txt` 表示它是文本文件。\n:::\n:::other\n在文件管理器的显示选项中开启文件扩展名。文件名最后的 `.txt` 表示它是文本文件。\n:::\n\n## 写一份能打开的笔记\n\n:::macos\n1. 打开“文本编辑”，新建文稿。在“格式”菜单中切换为纯文本，已经是纯文本就跳过。\n:::\n:::windows\n1. 打开“记事本”，新建一个空白文本文件。\n:::\n:::other\n1. 打开纯文本编辑器，新建一个空白文件。\n:::\n2. 第一行输入 **我的学习笔记**，不用引号，前后不加空格。第二行写一句自己刚刚学会的操作。\n3. 选择 UTF-8 编码，保存为 `notes/readme.txt`。关闭后从文件管理器重新打开，确认中文正常，并核对名称没有变成 `readme.txt.txt`。\n4. 再新建一份练习资料，如 `assets/plan.txt`，写下明天要做的事。Git 会记录文件，空目录会被忽略。也可以在 `assets` 中放一个名为 `.gitkeep` 的空文件来保留目录。\n\n## 完成检查\n\n从 `file-workspace` 往下走，两次打开文件都应能看到自己写的内容。如果文字变成了格式代码，回到编辑器确认使用的是纯文本。"
+    },
+    {
+      "id": "file-workspace-verify",
+      "stageId": "computer",
+      "taskId": "file-workspace",
+      "title": "读懂第一次验收反馈",
+      "summary": "亲自制造一个可恢复的小错误，再根据结果把它改好。",
+      "order": 3,
+      "markdown": "本地验收在桌面学习器中完成。如果正在用网页学习，先注册账号，在桌面学习器登录同一账号并打开本关。验收后回到网页，点击“刷新验收结果”。\n\n## 做一次失败练习\n\n1. 只在自己的练习目录里，把 `notes/readme.txt` 暂时改名为 `readme-demo.txt`。\n2. 打开“本地验收”，选择能直接看到 `notes` 和 `assets` 的 `file-workspace`。点击“开始验收”。\n3. 观察哪一项需要修改。找不到笔记时，先看提示里的预期路径，再核对文件是否仍在 `notes`。如果连两个目录也找不到，重新选择工程目录。\n\n## 再试一次\n\n把文件改回 `readme.txt` 并重跑。首行失败时，检查是否加上了引号或前导空格。目录为空时，确认 `assets` 里有资料。\n\n本地检查全部通过后，点“去提交”。平台还需要核验你推送的版本。接下来只提交自己练习仓库中的作业文件。"
+    },
+    {
+      "id": "workspace-folders-lesson",
+      "stageId": "computer",
+      "taskId": "workspace-folders",
+      "title": "给笔记和素材各留一个位置",
+      "summary": "亲手建两个并排的文件夹。关掉窗口，再把它们找回来。",
+      "order": 1,
+      "markdown": "在“文稿”或“文档”里新建 `computer-lab`，打开它，建一个 `file-workspace`。进去后，分别建好 `notes` 和 `assets`。缩进相同的两个名字在同一层。\n\n```text\ncomputer-lab/\n  file-workspace/\n    notes/\n    assets/\n```\n\n**试一试**　关掉窗口，重新找到 `notes`。向上退一层，看看能不能同时找到两个文件夹。先只放练习用的材料。"
+    }
+  ]
+}

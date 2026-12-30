@@ -1,0 +1,120 @@
+{
+  "courses/archive-exercise-lesson": [
+    "d52942d4fd845f4006a250d92d5318a4019d28d5f1bd98e645ec4281ea8d0bec",
+    "fc14b5b1acafabcac62bc9837ed0c193c1cf3d347f584e23407ea0885a2273da"
+  ],
+  "courses/computer-course": [
+    "32ffd36e2306b874e02e6ea71ebf4370b7c0c096e2b5ed0e2af37d1dcec5f412",
+    "a3ab57bd69587633e281943662ac71f07cb4c64be67600c797e23fb3b03b3f8a"
+  ],
+  "courses/css-layout-lesson": [
+    "c09c7aaf152feed5d607addd64944c79411e2551a947398a194fb5905ba093e9",
+    "78390d47b42815559d0c672899fbbab77b3900f7dc87558ce41784bff2e3c678"
+  ],
+  "courses/data-course": [
+    "fe216522eac9d6cb4b305242ae83a6046d19caaf09c88fe4e90a25bcb153901d",
+    "00d73a2be386163c9a9fb632ecd179ff2a358f5da5f7fb19471b528f12052ab4"
+  ],
+  "courses/deploy-course": [
+    "259139f57ec504328358cefe159dd339ad5e3897e98c8413427d292ae8a2242b",
+    "4797c58a4148d850732bd34ac6f071401a2f19884972f73724c535b478bbbdcc"
+  ],
+  "courses/file-workspace-lesson": [
+    "146551dcab6ac529fce36ba24af0bb4244eb0311f4fdbf93c47d67d6180599e3"
+  ],
+  "courses/file-workspace-verify": [
+    "9d87f6384e7cfdf350edc5ad4a61f0e0069faa0491547fd99a0d7cc494ac8791"
+  ],
+  "courses/html-profile-lesson": [
+    "9d29749edacc99f35c5401021cf8a68e8787a638bd6f7d3272573f0861abf7d9"
+  ],
+  "courses/java-cost-lesson": [
+    "363b91cb776bef18770537dc5da94fd683dca979cd5b638f1a5467bce1236502"
+  ],
+  "courses/java-course": [
+    "42c86c6f5888c488490ddf9f47ea8b736e5a108217e0d5bb4ee77a5f1a30dfbf",
+    "fae5b1dc4dd0559c9b789f648acba5b44d1a23ea7490c7fe3abb7bc87edc6000"
+  ],
+  "courses/js-form-lesson": [
+    "73f6d4d7ddc694420215b1500955acd9aa2f67276a8f8cc8e28cf78b9be88147",
+    "9aba2eb63e7625cf568bfd870f6425192b537d3025aee157c255785c6855acce"
+  ],
+  "courses/library-integration-lesson": [
+    "0e172cb11c169619791992dd8e74510dfe9ab5f010f5536b444b2d5e8dbcf8fe"
+  ],
+  "courses/linux-project-lesson": [
+    "9dc4327d51201b025dbf231c620d35f23059937e6ce3d6b1c9b8c088b67437c7"
+  ],
+  "courses/mysql-borrows-lesson": [
+    "a91bbd0a1c77aec3ebf0ba499624da67e230fd8493c1b34e4ac28c80c32683e6",
+    "b353fc8536b5b7f7a0cd5b2bce37926787d2f0414e6f2ac88ce711fbd3308891"
+  ],
+  "courses/nginx-proxy-lesson": [
+    "1bc864d7974a1b52d2f4d7077d710175e6da11e7a8fd9549f1affa46639f330c",
+    "14b4cbb36d7c133efd677a4c2046cdc3c9b88f7c38cc732c147e70e8562c1865"
+  ],
+  "courses/spring-catalog-lesson": [
+    "752155c265845cbd99d14ad66784683e48a77816c56587ac65449251588160d4"
+  ],
+  "courses/spring-course": [
+    "b5d3b04511c2aaaee4f32ec0b6bfa81dff80c95f3842873c73910cd3b95438a6",
+    "18817c7971bce2ef7eb7c45298b3632db5597dc961a4411ef41c4c8f079804b4"
+  ],
+  "courses/sqlite-catalog-lesson": [
+    "e2bd368100b9531d54b55de577a3aaff4b590729764768fdab18686643d72ce7"
+  ],
+  "courses/system-course": [
+    "97c707bb7c950dee4196af55e13d956431dc924d138f2bf38206a2f5795a2f34",
+    "63946798776694b77e51e09941cece4bc5c589b9f7f02dfda3d63c2b2af923b8"
+  ],
+  "courses/vue-catalog-lesson": [
+    "bf07e36fad3eef7441bb7b21115fe792f05c59258793435b36addd2271f7aa83"
+  ],
+  "courses/vue-course": [
+    "4ee8aa6b55ccbd5c2473d9a05d4c08718e93b425c88baca13a5407ea32f04557",
+    "80655731363bfc18cc4e9ccc1473be57555bc37d9b81712d562f653197cb5c50"
+  ],
+  "courses/web-course": [
+    "4112c343efdfb9691ab59a0531c004a9bbedb7c86070b1c505a178f406e6be3c",
+    "1a56f6fc12008532201d86aabed6218dc659da311c64c2a9179a3b03679672e8"
+  ],
+  "tasks/archive-exercise": [
+    "d95cabf69f923afb208ce01b6ad99f2c9540bb18bb8ec970c8978f38385e77fd"
+  ],
+  "tasks/css-layout": [
+    "42ae5dbc7161e0bd613dcb72451cb92ed811fc4630b3f96deb2308b3da0df122"
+  ],
+  "tasks/file-workspace": [
+    "3072dbb40de25f1a11cfde6594935fb5cdac676824e7e8187cd7f63674f18fc8"
+  ],
+  "tasks/html-profile": [
+    "5f6c88c166ce9d0c8621e1b910ed2f5c4dc51b327a9276ddc6ff0eec582ee07b"
+  ],
+  "tasks/java-cost": [
+    "d907de3e284ff0bc5bf245b0e9a597c8a8c8de1a4789681081915755b3a00991"
+  ],
+  "tasks/js-form": [
+    "f84020764a3d6766f4b5e5c4f0518b50eb1d11705235d607e1daf64aa2d407f2"
+  ],
+  "tasks/library-integration": [
+    "1bcc4c4cfed5152688d8c44417371f34e2213a533eaa21cbff02cf431f291057"
+  ],
+  "tasks/linux-project": [
+    "ba359374d3d3b6ceecbe44b5e081cbe4d14689bfce1439a2d608deebc2afe097"
+  ],
+  "tasks/mysql-borrows": [
+    "1478bb56c8cb594554c374cfb732823fd3efbb3a0ef8a784b0bb18521923c4ae"
+  ],
+  "tasks/nginx-proxy": [
+    "aa1a3ede8252d54efaac1d43e4e5ec96956dbfff1af875101c4399fb5d27a487"
+  ],
+  "tasks/spring-catalog": [
+    "4474bbeb72b8fc5dac59c9fc59c5ec4530e556685d4b5b5ccf0b82d122f5bc7e"
+  ],
+  "tasks/sqlite-catalog": [
+    "d32a2da7bf134ae8260d15a5b0dd1cd3552f168af442913bf69f2855e843a037"
+  ],
+  "tasks/vue-catalog": [
+    "9ccf720692efdf864e89169a98813f1763995deffed73607542a436bad5875fc"
+  ]
+}

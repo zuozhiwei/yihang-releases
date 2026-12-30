@@ -1,0 +1,120 @@
+{
+  "stages": [
+    {
+      "id": "computer",
+      "title": "电脑基本使用与配置",
+      "summary": "把笔记和资料分开放，再打个压缩包，换个地方解压试试。",
+      "order": 1
+    }
+  ],
+  "courses": [
+    {
+      "id": "archive-exercise-lesson",
+      "stageId": "computer",
+      "taskId": "archive-exercise",
+      "title": "把压缩包交给同学，看看能解压出什么",
+      "summary": "让同学试着解压 workshop.zip。核对文件名和内容，把结果写进 verify.md。",
+      "order": 1,
+      "markdown": "做过“打包再打开”的同学，打开 `computer-lab` 里的 `archive-exercise` 文件夹，沿用上次的文件，从第 2 步开始核对。如果直接来做综合挑战，就从第 1 步开始。\n\n## 1. 准备文本文件和压缩包\n\n在 `computer-lab` 文件夹里新建一个文件夹，命名为 `archive-exercise`。确认它和 `file-workspace` 在同一层，再打开 `archive-exercise`。\n\n:::macos\n1. 打开“文本编辑”，新建一份纯文本文稿。在第一行输入 **归档练习** 四个字，不加引号。按 Command + S，把文件命名为 `exercise.txt`，保存到 `archive-exercise` 文件夹里。\n2. 在访达里按住 Control 键点按 `exercise.txt`，选择“压缩”。把生成的 ZIP 压缩包改名为 `workshop.zip`，原来的文本文件留着。\n3. 在 `archive-exercise` 里新建一个空文件夹，命名为 `restored`。把 `workshop.zip` 复制到里面，双击副本解压。如果副本还在，把它移到练习目录外，留好上一层的原压缩包。\n:::\n:::windows\n1. 在文件资源管理器里新建一个文本文档，完整文件名改为 `exercise.txt`。用记事本打开，在第一行输入 **归档练习** 四个字，不加引号。按 Ctrl + S 保存。\n2. 右键单击 `exercise.txt`，选择压缩为 ZIP 文件。把生成的压缩包命名为 `workshop.zip`，原来的文本文件留着。\n3. 在 `archive-exercise` 里新建一个空文件夹，命名为 `restored`。右键单击 `workshop.zip`，选择“全部提取”，浏览并选中 `restored` 文件夹，再点“提取”。\n:::\n:::other\n1. 打开纯文本编辑器，新建一个文件。在第一行输入 **归档练习** 四个字，不加引号。把文件命名为 `exercise.txt`，保存到 `archive-exercise` 文件夹里。\n2. 只选中 `exercise.txt`，使用压缩工具创建 ZIP 压缩包，命名为 `workshop.zip`。原来的文本文件留着。\n3. 在 `archive-exercise` 里新建一个空文件夹，命名为 `restored`。把 `workshop.zip` 解压到这个文件夹里。\n:::\n\n## 2. 检查解压出来的文件\n\n打开 `restored` 文件夹，应该能直接看到 `exercise.txt`。打开它，和上一层的原文件逐字对照，两份文件里应该都写着“归档练习”。\n\n如果中间多了一层文件夹，先看压缩时选中了什么。选了整个文件夹，就重新压缩里面的文本文件。如果只是解压工具自动建了一个 `workshop` 文件夹，就把里面的文本文件移到 `restored` 下面。\n\n请同学只拿 `workshop.zip`，在另一个空文件夹里解压。问问他解压出了几个文件，分别叫什么，打开后看到了什么。\n\n## 3. 写一份检查记录\n\n回到 `archive-exercise` 文件夹。用纯文本编辑器新建一个文件，写下你用的系统和压缩工具、把压缩包解压到了哪个文件夹、原本以为会看到什么、实际看到了什么。把这份记录命名为 `verify.md`，保存到和 `workshop.zip` 同一层。检查一下，文件名末尾是 `.md`，没有多出 `.txt`。\n\n现在打开 `archive-exercise` 文件夹，应该能找到下面这些文件。带 `/` 的是文件夹。\n\n```text\narchive-exercise/\n  exercise.txt\n  workshop.zip\n  restored/\n    exercise.txt\n  verify.md\n```\n\n## 4. 交给老师评审\n\n沿用上一关的 `computer-lab` 仓库。如果还没建过仓库，先看“整理学习工作区”里的“第一次用 GitHub 交作业”，按里面的步骤登录 GitHub、创建仓库并完成第一次推送。\n\n在终端进入 `computer-lab` 文件夹，逐行执行下面的命令。在 `git status` 列出的待提交文件里核对压缩包、解压出来的文本文件和检查记录。确认无误再执行最后两行。原来的 `exercise.txt` 留在本机做对照就行。\n\n```sh\ngit add archive-exercise/workshop.zip archive-exercise/restored/exercise.txt archive-exercise/verify.md\ngit status\ngit commit -m \"提交压缩包、解压后的文件和检查记录\"\ngit push\n```\n\n推送成功后，到 GitHub 的 Commits 列表打开这次提交，复制地址栏中带 `/commit/` 的完整链接。在学习器打开“提交与反馈”，粘贴链接，确认“作品目录”是 `archive-exercise`，点“提交评审”。这一关由老师检查压缩包和记录，没有本地验收按钮。"
+    },
+    {
+      "id": "zip-practice-lesson",
+      "stageId": "computer",
+      "taskId": "zip-practice",
+      "title": "新建一个文本文件，压缩后再解压",
+      "summary": "新建 exercise.txt 文件，写上“归档练习”，再检查解压出来的文件名和内容。",
+      "order": 1,
+      "markdown": "已经做过这道练习，就沿用原来的文件夹和文本文件，不必重建。\n\n## 1. 新建一个放作业的文件夹\n\n:::macos\n打开访达，进入“文稿”里的 `computer-lab` 文件夹。按 Shift + Command + N 新建一个**文件夹**，把它命名为 `archive-exercise`，按回车。\n:::\n:::windows\n打开文件资源管理器，进入“文档”里的 `computer-lab` 文件夹。按 Ctrl + Shift + N 新建一个**文件夹**，把它命名为 `archive-exercise`，按回车。\n:::\n:::other\n打开文件管理器，进入 `computer-lab` 文件夹。在里面新建一个**文件夹**，命名为 `archive-exercise`。\n:::\n\n现在，`archive-exercise` 和上次的 `file-workspace` 应该出现在同一个窗口里。双击打开 `archive-exercise` 文件夹。\n\n## 2. 在文件夹里新建一个文本文件\n\n:::macos\n1. 打开“文本编辑”，按 Command + N 新建一份文稿。打开“格式”菜单，如果看到“制作纯文本”，就点一下。如果看到“制作多信息文本”，说明已经是纯文本了。\n2. 在空白文稿的第一行输入 **归档练习** 四个字，不加引号。\n3. 按 Command + S，在文件名一栏输入 `exercise.txt`。在存储窗口里，依次打开“文稿” → `computer-lab` → `archive-exercise`，再点“存储”。\n:::\n:::windows\n1. 在 `archive-exercise` 文件夹的空白处点右键，选“新建” → “文本文档”。确认已经显示文件扩展名，把完整的文件名改为 `exercise.txt`，按回车。\n2. 用记事本打开这个文件，在第一行输入 **归档练习** 四个字，不加引号。\n3. 按 Ctrl + S 保存。\n:::\n:::other\n1. 打开纯文本编辑器，新建一个空白文件。\n2. 在第一行输入 **归档练习** 四个字，不加引号。\n3. 选择“另存为”，在 `computer-lab` 里的 `archive-exercise` 文件夹下保存这个文件，文件名填 `exercise.txt`。\n:::\n\n关掉编辑窗口，从 `archive-exercise` 文件夹里重新打开 `exercise.txt`。文件名末尾应该只有一个 `.txt`，文件里应该只有“归档练习”四个字。检查完关掉文件。\n\n## 3. 只压缩这个文件\n\n:::macos\n回到访达，按住 Control 键点按 `exercise.txt`，选择“压缩”。同一个文件夹里会多出一个 ZIP 压缩包。选中压缩包，按回车，把完整文件名改成 `workshop.zip`，再按回车。\n:::\n:::windows\n在文件资源管理器里右键单击 `exercise.txt`，选择压缩为 ZIP 文件。把新生成的压缩包命名为 `workshop.zip`。\n:::\n:::other\n右键单击 `exercise.txt`，选择压缩，格式选 ZIP，把生成的压缩包命名为 `workshop.zip`。\n:::\n\n现在应该同时看到 `exercise.txt` 和 `workshop.zip`。原来的文本文件先留着，等会儿要和解压出来的那份比较。\n\n## 4. 换个空文件夹解压\n\n在 `archive-exercise` 里再新建一个空**文件夹**，命名为 `restored`。\n\n:::macos\n选中 `workshop.zip`，按 Command + C 复制。打开 `restored` 文件夹，按 Command + V 粘贴。双击里面的压缩包解压。解压完成后，如果这个文件夹里还有压缩包副本，把副本移到练习目录外。保留上一层的原压缩包。\n:::\n:::windows\n右键单击 `workshop.zip`，选择“全部提取”。点“浏览”，选中刚建的 `restored` 文件夹，确认目标路径以 `restored` 结尾，再点“提取”。\n:::\n:::other\n选中 `workshop.zip`，选择“解压到”，把目标位置设为刚建的 `restored` 文件夹，再开始解压。\n:::\n\n打开 `restored` 文件夹，双击里面的 `exercise.txt`，和原文件对照一下。两份文件里都写着“归档练习”吗？\n\n有的工具会在解压时多建一个 `workshop` 文件夹。如果 ZIP 里本来就只有一个文本文件，把解压出来的 `exercise.txt` 移到 `restored` 下面就行。下一关还会用到这些文件，先留着。"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "zip-practice",
+      "title": "打包再打开",
+      "kind": "micro",
+      "order": 5,
+      "stageId": "computer",
+      "summary": "新建一个文本文件，写上“归档练习”。把它压缩成 ZIP，再换个空文件夹解压。",
+      "evaluation": "micro",
+      "xp": 5,
+      "quiz": [
+        {
+          "type": "choice",
+          "prompt": "想让同学解压后直接看到 exercise.txt，压缩前该选中哪一项？",
+          "options": [
+            "整个 computer-lab",
+            "archive-exercise 文件夹",
+            "仅 exercise.txt"
+          ],
+          "answers": [
+            "仅 exercise.txt"
+          ],
+          "hint": "想想看，如果选中了整个文件夹，解压后会先看到什么？",
+          "explanation": "只压缩 exercise.txt，解压后就能直接看到这个文件。压缩整个 archive-exercise 文件夹，解压后还得再打开一层。"
+        },
+        {
+          "type": "choice",
+          "prompt": "为什么要新建一个空文件夹 restored，再把压缩包解压到里面？",
+          "options": [
+            "防止误把原件当成还原成功的文件",
+            "让文件自动变小",
+            "空目录才能存放中文文件"
+          ],
+          "answers": [
+            "防止误把原件当成还原成功的文件"
+          ],
+          "hint": "如果原来的 exercise.txt 就在旁边，怎么分清哪一份是刚解压出来的？",
+          "explanation": "空文件夹里原先什么都没有。解压后少了文件，一眼就能看出来，也不会覆盖原件。"
+        },
+        {
+          "type": "fill",
+          "prompt": "原文件里写的是“归档练习”。打开 restored 文件夹里的 exercise.txt，第一行应该看到哪四个字？",
+          "answers": [
+            "归档练习"
+          ],
+          "hint": "这里只填文件里的四个字，文件名和引号都不用写。",
+          "explanation": "两份文件的名字相同，里面的文字也要相同。下一关会把检查结果写进 verify.md。"
+        }
+      ]
+    },
+    {
+      "id": "archive-exercise",
+      "title": "压缩、传输与解压",
+      "kind": "file",
+      "order": 6,
+      "stageId": "computer",
+      "directory": "archive-exercise",
+      "summary": "把压缩包交给同学，请他解压后打开里面的文本文件，看看内容有没有变。",
+      "goal": "让同学只拿到 workshop.zip，也能解压出 exercise.txt，打开就能读到“归档练习”。",
+      "prerequisites": [
+        "做过“打包再打开”就沿用那份练习。第一次做也可以从下面的第 1 步开始。"
+      ],
+      "requirements": [
+        "在 archive-exercise 文件夹里新建文本文件 exercise.txt，输入“归档练习”四个字并保存。只压缩这个文件，压缩包命名为 workshop.zip。",
+        "在 archive-exercise 里新建 restored 文件夹，把压缩包解压到这里。打开解压出来的 exercise.txt，和原文件对照。",
+        "在压缩包旁边新建文本文件 verify.md，写下使用的工具、解压位置和核对结果。"
+      ],
+      "deliverables": [
+        "workshop.zip",
+        "restored/exercise.txt",
+        "verify.md"
+      ],
+      "standards": [
+        "老师解压 workshop.zip 就能找到 exercise.txt，文件里写着“归档练习”。",
+        "老师能看懂 verify.md 里记的步骤，照着做也能得到相同的结果。"
+      ],
+      "commonErrors": [
+        "只把文件名改成了 .zip。需要用压缩工具生成真正的 ZIP 文件。",
+        "把整个文件夹压进去了，解压后还得多打开一层文件夹。"
+      ],
+      "rule": {
+        "cases": []
+      },
+      "evaluation": "manual",
+      "aiPolicy": "restricted",
+      "aiScope": "请自己压缩、解压，写下实际看到的结果，并保留过程中的 Git 提交记录。可以请 AI 解释术语或报错，不要直接用它生成的整份答案。验收时要能讲清自己的操作。",
+      "xp": 20,
+      "tutorialXp": 5
+    }
+  ]
+}

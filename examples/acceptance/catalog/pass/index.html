@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>接口交互测试夹具</title>
+<label for="query">书名</label><input id="query"><button id="search">搜索</button>
+<p id="results" role="status"></p>
+<script>
+  // 只供验收器集成测试，需搭配同源测试服务。这里不演示 Vue 源码。
+  const results = document.querySelector('#results')
+  document.querySelector('#search').addEventListener('click', async () => {
+    const keyword = document.querySelector('#query').value
+    results.textContent = '加载中'
+    try {
+      const response = await fetch('/api/books?' + new URLSearchParams({keyword}))
+      if (!response.ok) throw new Error('HTTP ' + response.status)
+      const {items} = await response.json()
+      results.textContent = items.length ? items.map(book => book.title).join(' ') : '暂无结果'
+    } catch {
+      results.textContent = '查询失败'
+    }
+  })
+</script></html>

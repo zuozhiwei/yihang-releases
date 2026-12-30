@@ -1,0 +1,75 @@
+.config-editor {
+  padding-bottom: 13px;
+}
+
+.config-editor [hidden] {
+  display: none;
+}
+
+.config-card {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 0 0 8px;
+  overflow: hidden;
+}
+
+.config-card > summary {
+  padding: 10px 12px;
+  background: #f6faf6;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.config-card-body {
+  padding: 12px;
+}
+
+.config-card-body > .muted {
+  margin-top: 0;
+}
+
+.config-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+.config-actions .field {
+  margin-bottom: 0;
+}
+
+.config-status {
+  width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.config-status:empty {
+  display: none;
+}
+
+.config-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.config-row .field {
+  margin-bottom: 0;
+}
+
+.config-criteria,
+.config-levels {
+  margin: 0 0 14px;
+}
+
+.config-criteria h3,
+.config-levels h3 {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
