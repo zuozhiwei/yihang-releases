@@ -9,6 +9,7 @@ import Icon from './Icon.vue'
 const PracticeScript=defineAsyncComponent(()=>import('./PracticeScript.vue'))
 import AssignmentScore from './AssignmentScore.vue'
 import SubmissionForm from './SubmissionForm.vue'
+import RepositoryLink from './RepositoryLink.vue'
 import {submissionLink,directoryError} from './submissionLink'
 const props=defineProps<{item:Record; tasks:Record[]; courses:Record[]; initialTab:string; submissionId?:string; currentStatus:string; online:boolean; me?:Me}>()
 const emit=defineEmits<{back:[];changed:[];local:[];next:[];people:[];settings:[];task:[id:string]}>()
@@ -92,6 +93,7 @@ const heading=computed(()=>{
   return props.currentStatus
 })
 const scope=props.item.kind==='practice'||props.item.kind==='rating'?'project':'stage'
+const binding=ref<InstanceType<typeof RepositoryLink>>()
 const scopeID=scope==='project'?props.item.id:props.item.stageId
 const tutorialRead=computed(()=>props.me?.progress?.find(p=>p.taskId===props.item.id)?.tutorialCompletedAt)
 const ai=computed(()=>props.item.aiPolicy==='encouraged'?'鼓励使用 AI':'限制使用 AI')
@@ -321,6 +323,7 @@ async function submit() {
       await saveSubmission()
     }
     submitError.value=message(e)
+    if(code==='CONFLICT'&&submitError.value.includes('仓库'))void binding.value?.open()
   } finally{busy.value=false}
 }
 async function editSubmission() {
@@ -498,6 +501,7 @@ onMounted(async()=>{
       <SubmissionForm v-if="!localOnly&&showForm" v-model="draft" :item="item" :ready="ready" :busy="busy||running" :github="github"
         :outcome="outcome" :passed-count="passedCount" :revising="!!latest" :error="submitError" @save="saveSubmission" @inspect="inspect"
         @submit="submit" @local="tab='local'" @edit="editSubmission" @clear-error="submitError='';github=''"/>
+      <RepositoryLink v-if="online&&!localOnly&&scopeID&&!draft.outgoing" ref="binding" :scope="scope" :scope-id="scopeID" :link="draft.repository" :disabled="busy||verifying||running||replayInProgress(latest)" @changed="submitError=''"/>
       <h3 v-if="submissions.length||submissionOffset">历史提交</h3>
       <div v-for="entry in submissions" :key="entry.id" class="submission-line"><button class="text-action" @click="viewSubmission(entry)">{{entry.commitSha?.slice(0,10)||entry.id}} · {{entry.createdAt?new Date(entry.createdAt).toLocaleString('zh-CN',{hour12:false}):''}}</button><strong v-if="entry.grade?.total!=null">{{entry.grade.total}} 分</strong><span class="tag" :class="{warning:entry.status==='changes_requested'}">{{workLabel(entry)}}</span></div>
       <div class="actions"><button v-if="submissionOffset" class="quiet" @click="loadSubmissions(Math.max(0,submissionOffset-12))">上一页</button><button v-if="submissions.length===12" class="quiet" @click="loadSubmissions(submissionOffset+12)">下一页</button></div>
@@ -510,7 +514,8 @@ onMounted(async()=>{
             <button v-for="resource in course.resources" :key="resource.url" class="text-action" @click="external(resource.url)">{{resource.title}}</button>
           </details>
         </details>
-        <div class="actions"><button v-if="owns(picked)&&mayRetry(picked)&&picked.id!==latest?.id" class="quiet" :disabled="busy||verifying||replayInProgress(latest)" @click="verify(picked)">{{retryLabel(picked)}}</button><button v-if="item.kind==='rating'&&picked.status==='rating_pending'&&!picked.ratingId" class="quiet" :disabled="me?.githubStatus!=='verified'" @click="applyRating(picked.id)">申请专项评级</button></div>
+        <div class="actions"><button v-if="owns(picked)&&mayRetry(picked)&&picked.id!==latest?.id" class="quiet" :disabled="busy||verifying||replayInProgress(latest)" @click="verify(picked)">{{retryLabel(picked)}}</button><button v-if="owns(picked)&&item.kind==='rating'&&picked.status==='rating_pending'&&!picked.ratingId&&!picked.ratingBlocked" class="quiet" :disabled="me?.githubStatus!=='verified'" @click="applyRating(picked.id)">申请专项评级</button></div>
+        <p v-if="picked.ratingBlocked" class="banner" role="status">作品已保留，合格评审人到位后就能申请专项评级。<button class="text-action" @click="viewSubmission(picked)">刷新申请状态</button></p>
         <p v-if="picked.needsReviewer" class="banner warning">暂时没有合格的评审人。已通知平台安排课程评审人，无需重新提交。</p>
         <div v-if="round"><h3>评级进度 · {{labels[round.status]??round.status}} · {{round.receivedCount}} / {{round.requiredCount}}</h3>
           <p v-if="round.resolution">{{round.resolution}}</p>

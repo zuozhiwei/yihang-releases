@@ -39,6 +39,7 @@ type submissionInput struct {
 }
 
 type submission struct {
+	TaskTitle     string          `json:"taskTitle,omitempty"`
 	ID            string          `json:"id"`
 	UserID        string          `json:"userId"`
 	Username      string          `json:"username"`
@@ -61,6 +62,7 @@ type submission struct {
 	Grade         *assignmentGrade `json:"grade,omitempty"`
 	NeedsReviewer bool             `json:"needsReviewer,omitempty"`
 	ReviewSource  string           `json:"reviewSource,omitempty"`
+	RatingBlocked bool             `json:"ratingBlocked,omitempty"`
 	RatingID      string           `json:"ratingId,omitempty"`
 	RatingStatus  string           `json:"ratingStatus,omitempty"`
 	requestHash   string
@@ -719,8 +721,9 @@ func (a *app) getRepository(w http.ResponseWriter, r *http.Request, u user) erro
 
 func (a *app) putRepository(w http.ResponseWriter, r *http.Request, u user) error {
 	var input struct {
-		Repository string `json:"repository"`
-		Directory  string `json:"directory"`
+		PreviousRepository *string `json:"previousRepository"`
+		Repository         string  `json:"repository"`
+		Directory          string  `json:"directory"`
 	}
 	if err := decode(w, r, &input); err != nil {
 		return err
@@ -742,6 +745,15 @@ func (a *app) putRepository(w http.ResponseWriter, r *http.Request, u user) erro
 		return err
 	}
 	err = mutation(r.Context(), a.db, func(tx *sql.Tx) error {
+		if input.PreviousRepository != nil {
+			var previous string
+			if err := tx.QueryRowContext(r.Context(), "SELECT repository FROM repositories WHERE user_id=? AND scope=? AND scope_id=?", u.ID, b.Scope, b.ID).Scan(&previous); err != nil {
+				return databaseError(err)
+			}
+			if previous != *input.PreviousRepository {
+				return conflict("关联仓库已有变化，请刷新后再操作。")
+			}
+		}
 		if err := checkSeparateRepositories(r.Context(), tx, u.ID, b); err != nil {
 			return err
 		}
@@ -825,6 +837,13 @@ func (a *app) submissionDetail(w http.ResponseWriter, r *http.Request, u user) e
 		}
 		if !allowed {
 			return denied()
+		}
+		if s.Status == "rating_pending" && s.RatingID == "" && s.UserID == u.ID {
+			count, err := eligibleCount(ctx, tx, string(s.Snapshot), s.UserID)
+			if err != nil {
+				return err
+			}
+			s.RatingBlocked = count < a.ratingReviewers
 		}
 		s.Review, err = loadReview(ctx, tx, s.ID)
 		return err

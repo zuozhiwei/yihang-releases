@@ -236,7 +236,21 @@ func (a *app) runPinned(ctx context.Context, s submission) (verification, replay
 func (a *app) adminReplays(w http.ResponseWriter, r *http.Request, _ user) error {
 	limit, offset := pagination(r)
 	items, err := readRows(r.Context(), a.db, selectSubmission+` WHERE s.user_id=? AND s.replay IS NOT NULL
- ORDER BY s.created_at DESC,s.id DESC LIMIT ? OFFSET ?`, listSummary, r.PathValue("id"), limit, offset)
+ ORDER BY s.created_at DESC,s.id DESC LIMIT ? OFFSET ?`, func(rows *sql.Rows) (submission, error) {
+		s, err := scanSubmission(rows)
+		if err != nil {
+			return s, err
+		}
+		var meta struct {
+			Title string `json:"title"`
+		}
+		if err := json.Unmarshal(s.Snapshot, &meta); err != nil {
+			return s, err
+		}
+		s.TaskTitle = meta.Title
+		s.Snapshot = nil
+		return s, nil
+	}, r.PathValue("id"), limit, offset)
 	if err != nil {
 		return err
 	}

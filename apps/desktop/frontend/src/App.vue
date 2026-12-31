@@ -108,6 +108,23 @@ async function refreshLocal(){
     if(me.value?.id===profile)local.value=state
   }catch(e){if(!isStudentWeb)notice.value=message(e)}
 }
+async function openAdmin(feedbackOnly=false){
+  if(me.value?.role!=='admin'||offline.value)return
+  const path=feedbackOnly?'/admin/#feedback':'/admin/'
+  if(isStudentWeb){
+    window.open(path,'_blank','noopener,noreferrer')
+    return
+  }
+  try{
+    const {current}=await desktop<{current:string}>('serverSettings')
+    const url=new URL(path,current)
+    if(url.protocol!=='https:'){
+      notice.value='请在浏览器打开管理后台 '+url.href
+      return
+    }
+    await external(url.href)
+  }catch(e){notice.value=message(e)}
+}
 function openJobs(id='',group=''){
   openPage('jobs')
   jobId.value=id;groupId.value=group
@@ -477,6 +494,7 @@ function resumeMap(){
 
     <nav aria-label="主导航"><button v-for="[key,icon,title] in links" :key="key" :class="{active:page===key}" @click="openPage(key)"><span class="nav-icon" :data-nav="key"><Icon :name="icon"/></span>{{title}}</button></nav>
     <div class="utility">
+      <button v-if="me?.role==='admin'&&!offline" class="admin-link" @click="openAdmin()"><Icon name="layers"/>管理后台</button>
       <button class="inbox-link" :aria-description="unreadQuestions&&!offline?unreadQuestions+' 个问题有新回复':undefined" :class="{active:page==='messages'}" @click="openPage('messages')"><Icon name="bell"/>消息<i v-if="unreadQuestions&&!offline" :title="unreadQuestions+' 个问题有新回复'" aria-hidden="true"/></button>
       <button v-if="me && me.role!=='guest'" :class="{active:page==='review'}" @click="openPage('review')"><Icon name="shield"/>评审与评级</button>
       <button :class="{active:page==='settings'}" @click="openPage('settings')"><Icon name="settings"/>账号与设置</button>
@@ -486,7 +504,7 @@ function resumeMap(){
   <section class="workspace">
     <header class="topbar">
       <div><span class="crumb">学习空间</span><Icon name="chevron" :size="13"/><strong>{{lesson?.title ?? links.find(x=>x[0]===page)?.[2] ?? ({settings:'账号与设置',messages:'消息',review:'评审与评级'}[page])}}</strong></div>
-      <div><button type="button" class="issue-trigger" @click="feedback?.open()">问题反馈<i v-if="reportQueue.length"/></button><span class="online" :class="{offline:disconnected}"><i></i>{{syncing?'正在同步':disconnected?'离线':'已连接'}}</span><button class="xp" :title="offline?'联网同步后确认经验值':'云端确认经验'" @click="openPage('growth')"><Icon name="bolt" :size="15"/>{{me&&!offline ? me.xp+' XP':'XP 待同步'}}</button><button v-if="lesson" class="quiet" @click="focus=!focus">{{focus?'退出专注':'专注模式'}}</button></div>
+      <div><button type="button" class="issue-trigger" @click="feedback?.open()">{{me?.role==='admin'?'提交反馈':'问题反馈'}}<i v-if="reportQueue.length"/></button><span class="online" :class="{offline:disconnected}"><i></i>{{syncing?'正在同步':disconnected?'离线':'已连接'}}</span><button class="xp" :title="offline?'联网同步后确认经验值':'云端确认经验'" @click="openPage('growth')"><Icon name="bolt" :size="15"/>{{me&&!offline ? me.xp+' XP':'XP 待同步'}}</button><button v-if="lesson" class="quiet" @click="focus=!focus">{{focus?'退出专注':'专注模式'}}</button></div>
     </header>
     <main class="main">
       <div v-if="notice" role="status" class="banner">{{notice}}</div>
@@ -553,6 +571,11 @@ function resumeMap(){
           <button v-else-if="!me?.modeOffline" class="primary" @click="showSignIn">登录或注册</button>
         </div>
         <p v-if="sessionError" class="banner warning">{{sessionError}}</p>
+        <section v-if="me?.role==='admin'&&!offline" class="panel admin-tools">
+          <div><h2>管理后台</h2><p>当前是学习端。管理课程、账号和用户反馈，请在浏览器登录后台。</p></div>
+          <button class="quiet" @click="openAdmin(true)">查看用户反馈</button>
+          <button class="primary" @click="openAdmin()">进入后台<Icon name="arrow" :size="16"/></button>
+        </section>
         <div class="dashboard">
           <section class="study">
             <div class="study-meta"><span>学习地图</span><span>{{offline?'经验待同步':(me?.xp??0)+' XP'}}</span></div>
@@ -605,7 +628,7 @@ function resumeMap(){
           </section>
         </div>
       </section>
-      <Community v-else @question="openQuestion" @unread-questions="updateQuestionCount" @sync="refreshUser" :review-id="reviewFocus" @review="openPage('review',$event)" :key="[page,me?.id,me?.role].join('/')" @jobs="openJobs" :page="page" :me="me" :catalog="catalog" @jump="openNotification" @task="openTask" @people="openPage('people')"/>
+      <Community v-else @signin="showSignIn" @question="openQuestion" @unread-questions="updateQuestionCount" @sync="refreshUser" :review-id="reviewFocus" @review="openPage('review',$event)" :key="[page,me?.id,me?.role].join('/')" @jobs="openJobs" :page="page" :me="me" :catalog="catalog" @jump="openNotification" @task="openTask" @people="openPage('people')"/>
     </main>
   </section>
 </div>
@@ -614,6 +637,10 @@ function resumeMap(){
 </template>
 
 <style scoped>
+.utility .admin-link{color:var(--accent);background:#f5f1ff}
+.admin-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.admin-tools div{flex:1;min-width:min(260px,100%)}
+.admin-tools p{margin:4px 0 0}
 .inbox-link{position:relative}
 .inbox-link i{position:absolute;top:7px;left:24px;background:#d63b54;border-radius:50%;width:9px;height:9px;box-shadow:0 0 0 2px white}
 @media(max-width:790px){.inbox-link i{left:calc(50% + 5px);top:2px}}

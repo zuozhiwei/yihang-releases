@@ -229,6 +229,7 @@ export function configForms(entity: Entity, group: RecordGroup, tasks: readonly 
         </div>
       </fieldset>`
     : ''
+  if(group==='tasks')return milestone
   const used = new Set(entity.rubric?.map(item => item.id))
   const dimensions = Object.entries(rubricExamples).map(([id, dim]) => `<option value="${id}" ${used.has(id) ? 'disabled' : ''}>${dim.title}</option>`).join('')
   return milestone + `<fieldset class="config-editor" data-config-editor="rubric">
@@ -406,7 +407,7 @@ export function readConfigForms(form: HTMLFormElement): ConfigFields {
   const milestone = form.querySelector<HTMLElement>('[data-config-editor="milestones"]')
   const rubric = form.querySelector<HTMLElement>('[data-config-editor="rubric"]')
   if (milestone) values.milestones = activeCards(milestone).map(readMilestone)
-  if (rubric) {
+  if (rubric && !rubric.hidden) {
     values.rubric = activeCards(rubric).map(readRubric)
     if (!values.rubric.length && new FormData(form).get('evaluation') === 'rating') {
       inputError(rubric.querySelector('[data-config-dimension-picker]'), '专项评级至少需要一个评分维度。')

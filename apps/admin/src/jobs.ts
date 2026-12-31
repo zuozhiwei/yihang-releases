@@ -107,7 +107,7 @@ function publication(draft: Draft): JobPublish {
   }
 }
 
-function publishView(draft: Draft, projects: Entity[], matching: JobMatching) {
+function publishView(draft: Draft, projects: Pick<Entity,'id'|'title'>[], matching: JobMatching) {
   return `<section class="panel">
     <div class="panel-heading">
       <div><h2>新建任务</h2><p>填写里程碑后可预览推荐组队。发布后，组长可以在任务大厅代表小组认领。</p></div>
@@ -145,6 +145,10 @@ function publishView(draft: Draft, projects: Entity[], matching: JobMatching) {
 }
 
 function board(page: Page, scope: keyof typeof scopes, offset: number) {
+  if(scope==='all'&&!page.total)return `<section class="panel empty">
+    <h2>发布第一项小组任务</h2>
+    <p>从一项练习开始，写清交付目标和验收条件。发布后就能邀请同学组队。</p>
+    ${trigger('new', '新建任务', 'primary')}</section>`
   return `<section class="panel">
     <div class="panel-heading">
       <div><h2>任务大厅</h2><p>发布任务，跟进分工与贡献，按固定版本验收和登记线下付款。</p></div>
@@ -406,7 +410,7 @@ export class JobAdmin {
   private saved = new Map<string, FormData>()
   private focusTarget = ''
 
-  view(projects: Entity[], userId: string) {
+  view(projects: Pick<Entity,'id'|'title'>[], userId: string) {
     const html = this.creating ? publishView(this.draft, projects, this.matching) : this.detail
       ? jobDetail(this.detail, this.saved, userId, this.backLabel, this.matching) : board(this.page, this.scope, this.offset)
     return '<div class="jobs">' + html + '</div>'
@@ -494,7 +498,7 @@ export class JobAdmin {
     this.focusTarget = '[data-action=job-back]'
   }
 
-  async action(button: HTMLButtonElement, projects: Entity[]) {
+  async action(button: HTMLButtonElement, projects: Pick<Entity,'id'|'title'>[]) {
     const { action, index, id, scope } = button.dataset
     switch (action) {
       case 'job-new':

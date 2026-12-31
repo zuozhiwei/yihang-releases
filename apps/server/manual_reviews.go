@@ -98,7 +98,7 @@ func routeReview(ctx context.Context, tx *sql.Tx, id string) error {
 	}
 	if len(targets) == 0 {
 		_, err = tx.ExecContext(ctx, `INSERT INTO notifications(user_id,kind,message,submission_id)
-          SELECT u.id,'review_unassigned','《'||COALESCE(json_extract(s.snapshot,'$.title'),s.task_id)||'》暂无合格评审人，请在管理后台「账号与资格」指定课程评审人。',s.id
+          SELECT u.id,'review_unassigned','《'||COALESCE(json_extract(s.snapshot,'$.title'),s.task_id)||'》暂无合格评审人，请在管理后台「作业评审」指定课程评审人。',s.id
           FROM submissions s JOIN users u ON u.role='admin' AND u.merged_into IS NULL
           WHERE s.id=? AND s.status='pending_review' AND NOT EXISTS(
               SELECT 1 FROM notifications n WHERE n.submission_id=s.id AND n.kind='review_unassigned' AND n.user_id=u.id)`, id)

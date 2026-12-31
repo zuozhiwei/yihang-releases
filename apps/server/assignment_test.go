@@ -228,6 +228,25 @@ func TestRatingLifecycleInStudentWork(t *testing.T) {
 	}
 	input := sampleSubmission(task.ID, "first-evaluation", "https://github.com/learner/library", "")
 	s := submitTestProject(t, a, h, student.Token, input)
+	blocked := expect[submission](t, api(h, "GET", "/api/submissions/"+s.ID, student.Token, nil), 200)
+	if !blocked.RatingBlocked {
+		t.Fatal("application should wait until there are enough reviewers")
+	}
+	expect[failure](t, api(h, "POST", "/api/ratings", student.Token, map[string]string{"submissionId": s.ID}), 409)
+	assertRows(t, a.db, "SELECT count(*) FROM rating_rounds", 0)
+	// Holding all the qualifications never allows the applicant to count.
+	expect[any](t, api(h, "PUT", "/api/admin/users/"+student.User.ID+"/qualifications", admin.Token, map[string][]string{"dimensions": dimensions}), 204)
+	reviewers := []loginResult{}
+	ids := []string{}
+	for _, name := range []string{"review-one", "review-two", "review-three", "review-four"} {
+		r := account(t, h, name)
+		expect[any](t, api(h, "PUT", "/api/admin/users/"+r.User.ID+"/qualifications", admin.Token, map[string][]string{"dimensions": dimensions}), 204)
+		ids = append(ids, r.User.ID)
+		reviewers = append(reviewers, r)
+		if len(ids) == 2 {
+			expect[failure](t, api(h, "POST", "/api/ratings", student.Token, map[string]string{"submissionId": s.ID}), 409)
+		}
+	}
 	round := expect[rating](t, api(h, "POST", "/api/ratings", student.Token, map[string]string{"submissionId": s.ID}), 201)
 	check := func(status string) {
 		t.Helper()
@@ -237,13 +256,23 @@ func TestRatingLifecycleInStudentWork(t *testing.T) {
 		}
 	}
 	check("awaiting_assignment")
-	reviewers := []loginResult{}
-	ids := []string{}
-	for _, name := range []string{"review-one", "review-two", "review-three", "review-four"} {
-		r := account(t, h, name)
+	choices := expect[rating](t, api(h, "GET", "/api/ratings/"+round.ID, admin.Token, nil), 200)
+	if len(choices.Candidates) != len(reviewers) {
+		t.Fatal("candidate filtering must exclude the student")
+	}
+	own := expect[rating](t, api(h, "GET", "/api/ratings/"+round.ID, student.Token, nil), 200)
+	if len(own.Candidates) != 0 {
+		t.Fatal("reviewer candidates must be private")
+	}
+	for _, r := range reviewers[2:] {
+		expect[any](t, api(h, "PUT", "/api/admin/users/"+r.User.ID+"/qualifications", admin.Token, map[string][]string{"dimensions": {}}), 204)
+	}
+	existing := expect[rating](t, api(h, "POST", "/api/ratings", student.Token, map[string]string{"submissionId": s.ID}), 201)
+	if existing.ID != round.ID {
+		t.Fatal("existing round must be preserved")
+	}
+	for _, r := range reviewers[2:] {
 		expect[any](t, api(h, "PUT", "/api/admin/users/"+r.User.ID+"/qualifications", admin.Token, map[string][]string{"dimensions": dimensions}), 204)
-		ids = append(ids, r.User.ID)
-		reviewers = append(reviewers, r)
 	}
 	assign := func(people []string) {
 		expect[rating](t, api(h, "POST", "/api/admin/ratings/"+round.ID+"/assign", admin.Token, map[string][]string{"reviewerIds": people}), 200)

@@ -157,6 +157,7 @@ export type Rating = {
   receivedCount: number
   createdAt: string
   resolution?: string
+  candidates?: Pick<User,"id"|"username">[]
   reviewerIds?: string[]
   snapshot?: Entity
   reviews?: { reviewerId: string; evidence: string; scores: DimensionScore[] }[]
@@ -171,6 +172,7 @@ export type DimensionScore = {
   issues: string
 }
 export type Audit = {
+  actorName?: string
   id: string | number
   actorId: string
   action: string

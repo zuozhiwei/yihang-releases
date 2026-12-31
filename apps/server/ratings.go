@@ -13,21 +13,26 @@ import (
 	"allstack/internal/content"
 )
 
+type ratingCandidate struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+}
 type rating struct {
-	ID            string          `json:"id"`
-	SubmissionID  string          `json:"submissionId"`
-	TaskID        string          `json:"taskId"`
-	UserID        string          `json:"userId"`
-	Status        string          `json:"status"`
-	RequiredCount int             `json:"requiredCount"`
-	ReceivedCount int             `json:"receivedCount"`
-	CreatedAt     string          `json:"createdAt"`
-	Resolution    string          `json:"resolution,omitempty"`
-	Assigned      bool            `json:"assigned"`
-	ReviewerIDs   []string        `json:"reviewerIds,omitempty"`
-	Snapshot      *content.Record `json:"snapshot,omitempty"`
-	Reviews       []ratingReview  `json:"reviews,omitempty"`
-	Results       []ratingResult  `json:"results,omitempty"`
+	Candidates    []ratingCandidate `json:"candidates,omitempty"`
+	ID            string            `json:"id"`
+	SubmissionID  string            `json:"submissionId"`
+	TaskID        string            `json:"taskId"`
+	UserID        string            `json:"userId"`
+	Status        string            `json:"status"`
+	RequiredCount int               `json:"requiredCount"`
+	ReceivedCount int               `json:"receivedCount"`
+	CreatedAt     string            `json:"createdAt"`
+	Resolution    string            `json:"resolution,omitempty"`
+	Assigned      bool              `json:"assigned"`
+	ReviewerIDs   []string          `json:"reviewerIds,omitempty"`
+	Snapshot      *content.Record   `json:"snapshot,omitempty"`
+	Reviews       []ratingReview    `json:"reviews,omitempty"`
+	Results       []ratingResult    `json:"results,omitempty"`
 }
 
 type ratingResult struct {
@@ -111,6 +116,15 @@ func (a *app) newRating(w http.ResponseWriter, r *http.Request, u user) error {
 		if s.Status != "rating_pending" || s.Evaluation != "rating" || s.RepositoryID == 0 {
 			return conflict("请先提交并核验专项作品。")
 		}
+		if s.RatingID == "" {
+			n, err := eligibleCount(ctx, tx, string(s.Snapshot), s.UserID)
+			if err != nil {
+				return err
+			}
+			if n < a.ratingReviewers {
+				return failure{409, "RATING_NOT_READY", "合格评审人数还不足，作品已保留。请稍后再申请，无需重新提交。"}
+			}
+		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO rating_rounds(id,submission_id,status,required_count) VALUES(?,?,'awaiting_assignment',?) ON CONFLICT DO NOTHING", id, s.ID, a.ratingReviewers); err != nil {
 			return err
 		}
@@ -157,6 +171,16 @@ func (a *app) ratingDetail(w http.ResponseWriter, r *http.Request, u user) error
 		}
 		result.Snapshot = &task
 		if u.Role == "admin" {
+			if result.Status == "awaiting_assignment" || result.Status == "collecting" {
+				result.Candidates, err = readRows(ctx, tx, "SELECT u.id,u.username"+eligibleReviewers+" ORDER BY u.username", func(rows *sql.Rows) (ratingCandidate, error) {
+					var c ratingCandidate
+					err := rows.Scan(&c.ID, &c.Username)
+					return c, err
+				}, string(s.Snapshot), s.UserID)
+				if err != nil {
+					return err
+				}
+			}
 			result.ReviewerIDs, err = readRows(ctx, tx, "SELECT reviewer_id FROM rating_assignments WHERE round_id=? ORDER BY reviewer_id",
 				func(rows *sql.Rows) (string, error) { var id string; err := rows.Scan(&id); return id, err }, result.ID)
 			if err != nil {

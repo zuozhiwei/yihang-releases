@@ -307,13 +307,13 @@ func TestRatingBlindScoresDisputeAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := submitTestProject(t, a, h, student.Token, input)
-	round := expect[rating](t, api(h, "POST", "/api/ratings", student.Token, map[string]string{"submissionId": s.ID}), 201)
 	reviewers := []loginResult{account(t, h, "review-one"), account(t, h, "review-two"), account(t, h, "review-three")}
 	people := []string{}
 	for _, r := range reviewers {
 		people = append(people, r.User.ID)
 		expect[any](t, api(h, "PUT", "/api/admin/users/"+r.User.ID+"/qualifications", admin.Token, map[string][]string{"dimensions": dimensions}), 204)
 	}
+	round := expect[rating](t, api(h, "POST", "/api/ratings", student.Token, map[string]string{"submissionId": s.ID}), 201)
 	expect[rating](t, api(h, "POST", "/api/admin/ratings/"+round.ID+"/assign", admin.Token, map[string][]string{"reviewerIds": people}), 200)
 
 	task, err := a.courses.Snapshot(t.Context(), input.TaskID, 1)

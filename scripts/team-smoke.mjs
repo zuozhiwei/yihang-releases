@@ -36,7 +36,7 @@ async function learner(name,host=api+'/learn/'){
   await see(p,'已连接')
   await authenticateStudent(p,name,password,name===owner?'登录':'注册')
   await button(p,'师父与同学').click()
-  await field(p,'邀请码').waitFor()
+  await button(p,'加入班级或小组').waitFor()
   return p
 }
 // Match both a same-origin student web request and a bridged desktop command.
@@ -286,6 +286,7 @@ async function growth(admin,teacher,lead,peer,invite){
   await admin.locator('[data-section=users]').click()
   const staff=admin.locator('[data-action=select-user]').filter({hasText:'team_coach'})
   await staff.click()
+  await admin.locator('.setting summary').filter({hasText:'平台角色'}).click()
   const role=admin.locator('[data-form=role]')
   await role.locator('[name=role]').selectOption('mentor')
   await button(role,'更新角色').click()
@@ -296,18 +297,22 @@ async function growth(admin,teacher,lead,peer,invite){
   await xp.locator('[name=reason]').fill('师徒关系演练')
   await button(xp,'写入账本').click()
   await staff.filter({hasText:'1000 XP'}).waitFor()
+  await admin.locator('[data-section=reviews]').click()
+  await staff.click()
   const defaults=admin.locator('[data-form=review-fallback]')
   for(const [label,notice] of [['设为全站默认评审人','已设置全站默认评审人。'],['取消全站默认评审人','已取消全站默认评审人。']]){
     admin.once('dialog',dialog=>dialog.accept())
     await button(defaults,label).click()
     await see(admin,notice)
   }
+  await admin.locator('.setting summary').filter({hasText:'指定部分作业'}).click()
   const fallback=admin.locator('[data-form=review-tasks]')
   await fallback.locator('[value=library-practice]').check()
   await button(fallback,'保存课程评审权限').click()
   await admin.getByText('已更新课程评审权限。',{exact:true}).waitFor()
   await coach.reload()
   await button(coach,'师父与同学').click()
+  await button(coach,'加入班级或小组').click()
   await field(coach,'邀请码').fill(invite)
   await button(coach,'加入').click()
   await button(coach,group).waitFor()
@@ -599,6 +604,7 @@ async function invitations(admin,teacher,lead,peer,published,code){
 // Reuse an existing group and the publisher interface shared by web and Mac.
 async function manualInvitations(teacher,lead,reserve,groupId,code){
   await button(reserve,'师父与同学').click()
+  await button(reserve,'加入班级或小组').click()
   await field(reserve,'邀请码').fill(code)
   await button(reserve,'加入').click()
   await button(reserve,group).waitFor()
@@ -656,11 +662,17 @@ async function manualInvitations(teacher,lead,reserve,groupId,code){
   console.log('网页发布练习，沿用原组，撤销再邀、手动移除、空位补邀、成员回复、确认和桌面认领通过')
 }
 try{
-  const admin=await page(api)
+  const admin=await page(api+'/#feedback')
+  const requested=[]
+  admin.on('request',r=>requested.push(new URL(r.url()).pathname))
   await admin.locator('[name=username]').fill(owner)
   await admin.locator('[name=password]').fill(password)
   await button(admin,'登录').click()
+  await admin.locator('.feedback-inbox').waitFor()
+  assert.ok(!requested.includes('/api/admin/content/sync'))
+  assert.ok(!requested.includes('/api/admin/drafts'))
   await admin.locator('[data-section=jobs]').click()
+  assert.equal(new URL(admin.url()).hash,'')
   await admin.locator('[data-action=job-new]').click()
   await admin.locator('[data-action=job-example]').click()
   await admin.locator('[name=budget]').fill('200.01')
@@ -671,6 +683,7 @@ try{
   assert.equal(job.budgetFen,20001)
   assert.equal(job.title,title)
   const teacher=await learner(owner)
+  await button(teacher,'＋ 新建').click()
   await teacher.getByLabel(/^类型/).selectOption('group')
   await field(teacher,'名称').fill(group)
   await button(teacher,'创建').click()
@@ -678,6 +691,7 @@ try{
   const invite=await teacher.locator('.organization code').first().innerText()
   const lead=await learner('team_lead',desktop),peer=await learner('team_peer')
   for(const actor of [lead,peer]){
+    await button(actor,'加入班级或小组').click()
     await field(actor,'邀请码').fill(invite)
     await button(actor,'加入').click()
     await button(actor,group).waitFor()

@@ -27,6 +27,10 @@ func TestFeedbackInbox(t *testing.T) {
 	r := feedback.Report{ID: strings.Repeat("a", 32), Version: "26.12.25-beta.1", Kind: "crash", Category: "panic", Area: "startup", Platform: "windows-x64", OccurredAt: time.Now().Format(time.RFC3339), Frames: []string{"update.go:103"}}
 	post(r, 201)
 	post(r, 201)
+	overview := expect[adminOverview](t, api(h, "GET", "/api/admin/overview", admin, nil), 200)
+	if overview.Feedback != 1 {
+		t.Fatal("overview double counted feedback")
+	}
 	r.ID = strings.Repeat("b", 32)
 	post(r, 201)
 	r.Frames = []string{"/Users/student/secret.go:1"}

@@ -151,12 +151,12 @@ export class ReleaseAdmin {
           <div class="panel-heading"><div><h2>从 GitHub 导入</h2>
             <p><a href="${githubRepo}/releases" target="_blank" rel="noreferrer">zuozhiwei/yihang-releases ↗</a></p>
           </div></div>
-          <form data-form="release-github">
+          <details class="release-local"><summary>导入新版本</summary><form data-form="release-github">
             ${input('tag', 'Release 标签', '', 'placeholder="v26.12.25-beta.2" maxlength="65" required autocomplete="off"')}
             <p class="muted">一次导入 Windows 安装版、便携版和两款 Mac 安装包及更新说明。文件留在 GitHub，核对签名后可在版本记录中发布。</p>
             <button class="button primary" type="submit">导入并校验</button>
             <p class="release-error" role="alert"></p>
-          </form>
+          </form></details>
           <details class="release-local">
           <summary>上传到本站</summary>
           <p class="muted">${channel.title} · ${channel.extension} · 最大 1 GiB。下载会使用本站带宽。</p>

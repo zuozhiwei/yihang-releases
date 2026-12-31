@@ -5,6 +5,8 @@ import type {Batch,Me,Record,Submission} from './model'
 import {labels,studentMySQL,evaluationLabel,reviewSources} from './model'
 import {isMicro,stageGroups} from './learningRoute'
 import GraduationHistory from './GraduationHistory.vue'
+import OrganizationDialog from './OrganizationDialog.vue'
+import PeerAvatar from './PeerAvatar.vue'
 import MentorPicker from './MentorPicker.vue'
 import GrowthDashboard from './GrowthDashboard.vue'
 import ReplayReport from './ReplayReport.vue'
@@ -13,14 +15,14 @@ import type {AssignmentReview} from '../../../../packages/contracts/grades'
 import Icon from './Icon.vue'
 
 const props=defineProps<{page:string;me?:Me;catalog?:Batch;reviewId?:string}>()
-const emit=defineEmits<{question:[questionId:number,noticeId?:number];unreadQuestions:[count:number];jump:[id:string,taskId?:string];task:[id:string];people:[];sync:[];review:[id:string];jobs:[id?:string,groupId?:string]}>()
+const emit=defineEmits<{signin:[];question:[questionId:number,noticeId?:number];unreadQuestions:[count:number];jump:[id:string,taskId?:string];task:[id:string];people:[];sync:[];review:[id:string];jobs:[id?:string,groupId?:string]}>()
 type Mentor={id:string;username:string;xp:number;status:'pending'|'confirmed'|'ended';studentId:string;mentorId:string;requestedBy:string}
 type Member={
   userId:string; username:string; role:string; duty:string
   workStatus?:string; workVersion?:number; submissionId?:string
 }
 type Organization={
-  id:string; title:string; ownerId:string; ownerName:string; kind:string; inviteCode?:string; projectId?:string; notes?:string
+  id:string; title:string; role:string; ownerId:string; ownerName:string; kind:string; inviteCode?:string; projectId?:string; notes?:string
 }
 type OrganizationDetail=Organization & {
   canManage:boolean; memberCount:number; assignmentCount:number; members:Member[]
@@ -39,7 +41,10 @@ const mentors=ref<Mentor[]>([]),orgs=ref<Organization[]>([]),notifications=ref<N
 const error=ref(''),info=ref(''),loading=ref(false),saving=ref(false)
 const picker=ref<InstanceType<typeof MentorPicker>>()
 const inviting=ref(false),ending=ref('')
-const invite=ref(''),title=ref(''),kind=ref('class'),project=ref(''),notes=ref('')
+const orgDialog=ref<InstanceType<typeof OrganizationDialog>>()
+const orgPanel=ref<HTMLElement>()
+const assigning=ref(false)
+let detailRequest=0
 const organization=ref<OrganizationDetail>(),assignedTask=ref(''),tracking=ref(''),editing=ref<Member>()
 const selectedReview=ref<Work>()
 let focusReview=props.reviewId
@@ -59,10 +64,11 @@ const mayPage=computed(()=>[orgs.value,notifications.value,reviews.value,rounds.
 const relationByUser=computed(()=>new Map(mentors.value.map(m=>[m.id,m])))
 const relationToOwner=computed(()=>relationByUser.value.get(organization.value?.ownerId??''))
 const groups=computed(()=>[
-  {title:'待确认',empty:'暂无待处理的申请',items:mentors.value.filter(m=>m.status==='pending')},
-  {title:'我的师父',empty:'还没有师父',items:mentors.value.filter(m=>m.status==='confirmed'&&m.studentId===props.me?.id)},
-  {title:'我的徒弟',empty:'还没有徒弟',items:mentors.value.filter(m=>m.status==='confirmed'&&m.mentorId===props.me?.id)}
-])
+  {title:'等我确认',tone:'waiting',items:mentors.value.filter(m=>m.status==='pending'&&m.requestedBy!==props.me?.id)},
+  {title:'我的师父',tone:'mentor',items:mentors.value.filter(m=>m.status==='confirmed'&&m.studentId===props.me?.id)},
+  {title:'我的徒弟',tone:'student',items:mentors.value.filter(m=>m.status==='confirmed'&&m.mentorId===props.me?.id)},
+  {title:'我发出的申请',tone:'sent',items:mentors.value.filter(m=>m.status==='pending'&&m.requestedBy===props.me?.id)}
+].filter(group=>group.items.length))
 function pendingLabel(item:Mentor){
   const mine=item.requestedBy===props.me?.id
   if(item.mentorId===props.me?.id)return mine?'收徒邀请':'想拜你为师'
@@ -104,6 +110,7 @@ async function load() {
   info.value=''
   try {
     if(props.page==='people') {
+      if(!signedIn.value)return
       const [m,o]=await Promise.all([activeMentors(),cloud<{items:Organization[]}>('/organizations'+listPath.value)])
       mentors.value=m
       ending.value=''
@@ -136,27 +143,52 @@ async function change(path:string,method:string,value:object,after?:()=>unknown,
     info.value=success
   } catch(e){error.value=message(e)} finally {saving.value=false}
 }
+async function selectOrganization(id:string){
+  await orgDetails(id)
+  await nextTick()
+  if(organization.value?.id===id){
+    orgPanel.value?.focus({preventScroll:true})
+    orgPanel.value?.scrollIntoView({block:'start'})
+  }
+}
+async function joined(id:string,name:string,created:boolean){
+  offset.value=0
+  organization.value=undefined
+  try{
+    orgs.value=(await cloud<{items:Organization[]}>('/organizations'+listPath.value)).items
+    await selectOrganization(id)
+    info.value=(created?'已创建':'已加入')+'「'+name+'」。'
+  }catch(e){error.value=message(e)}
+}
+function closeOrganization(){
+  detailRequest++
+  organization.value=undefined
+  editing.value=undefined
+}
 async function orgDetails(id:string,members=memberOffset.value,assignments=assignmentOffset.value,taskId=tracking.value) {
   error.value=''
   info.value=''
+  const request=++detailRequest
   const reset=organization.value?.id!==id
   if(reset) {members=0;assignments=0;taskId=''}
   const params=new URLSearchParams({limit:String(size),memberOffset:String(members),assignmentOffset:String(assignments),taskId})
   try {
     const value=await cloud<OrganizationDetail>('/organizations/'+id+'?'+params)
+    if(request!==detailRequest)return
     if(reset || members!==memberOffset.value) editing.value=undefined
-    if(reset) assignedTask.value=''
+    if(reset){assignedTask.value='';assigning.value=false}
     memberOffset.value=members
     assignmentOffset.value=assignments
     tracking.value=taskId
     organization.value=value
-  } catch(e){error.value=message(e)}
+  } catch(e){if(request===detailRequest)error.value=message(e)}
 }
 function assignTask() {
   if(!organization.value || !assignedTask.value) return
   const id=assignedTask.value
   void change('/organizations/'+organization.value.id+'/assignments/'+id,'PUT',{},()=>{
     tracking.value=id
+    assigning.value=false
     memberOffset.value=0
     assignedTask.value=''
   },'已布置《'+taskName(id)+'》。成员可从消息直接打开。')
@@ -225,6 +257,7 @@ async function openNotice(item:Notice) {
   } catch(e){error.value=message(e)}
 }
 async function move(delta:number) {
+  if(props.page==='people')closeOrganization()
   offset.value=Math.max(0,offset.value+delta)
   selectedReview.value=round.value=undefined
   await load()
@@ -237,24 +270,59 @@ onMounted(load)
     @jobs="emit('jobs',$event)" @jump="(id:string,taskId?:string)=>emit('jump',id,taskId)"/>
   <div v-show="!student">
   <div class="page-heading">
-    <div><h1>{{titleText}}</h1><p>{{page==='people'?'可以同时拜多位师父，也可以收多位徒弟。每段关系都需要双方确认。':page==='messages'?'查看问答回复、小组进展、课程任务、师徒邀请和评审反馈。':'处理普通作品，查看自己申请或参与的专项评级。'}}</p></div>
-    <button class="quiet" :disabled="loading||saving" @click="load">刷新</button>
+    <div><h1>{{titleText}}</h1><p>{{page==='people'?'拜师、收徒，和同学一起做项目。':page==='messages'?'查看问答回复、小组进展、课程任务、师徒邀请和评审反馈。':'处理普通作品，查看自己申请或参与的专项评级。'}}</p></div>
+    <div class="people-tools">
+      <button v-if="page!=='people'||signedIn" class="quiet" :disabled="loading||saving" @click="load"><Icon name="refresh" :size="16"/>刷新</button>
+      <button v-if="page==='people'&&signedIn" class="primary" :disabled="loading||saving" @click="orgDialog?.open()">加入班级或小组<Icon name="arrow" :size="16"/></button>
+    </div>
   </div>
   <div v-if="error||info" role="status" class="banner">{{error||info}}</div>
   <div v-if="loading" class="empty">正在加载…</div>
   <template v-else-if="page==='people'">
-    <div v-if="signedIn&&me" class="cards peers">
-      <MentorPicker ref="picker" v-model:student="inviting" :me="me" :saving="saving" @send="requestMentor" @sync="emit('sync')"/>
+    <section v-if="!signedIn||!me" class="panel guest-peers">
+      <Icon name="people" :size="36"/><h2>登录后，和同学一起学习</h2>
+      <p>用学习账号建立师徒关系，也可以通过邀请码加入老师的班级。</p>
+      <button class="primary" @click="emit('signin')">登录或注册</button>
+    </section>
+    <template v-else>
+    <OrganizationDialog ref="orgDialog" :catalog="catalog" @done="joined"/>
+    <div class="peers">
+      <div class="connections">
       <section class="panel relations">
-        <h2>我的师徒关系</h2>
-        <p>师父可以查看学习进度和专项等级，只有通过同版本关卡才能以师父身份评审。</p>
-        <p class="graduation-rule">徒弟的 XP 追平或超过师父，同时掌握了师父已通过的全部关卡，就会自动出师。</p>
-        <section v-for="group in groups" :key="group.title" :aria-label="group.title">
-          <h3>{{group.title}} <span class="tag">{{group.items.length}}</span></h3>
-          <p v-if="!group.items.length" class="no-peers">{{group.empty}}</p>
+        <div class="section-head">
+          <h2><Icon name="people"/>我的师徒关系</h2>
+          <span v-if="mentors.length" class="total">{{mentors.filter(m=>m.status==='confirmed').length}} 人已确认</span>
+        </div>
+        <div v-if="!groups.length" class="welcome">
+          <svg viewBox="0 0 154 90" aria-hidden="true">
+            <ellipse cx="78" cy="81" rx="66" ry="6" fill="#ddd4fa"/>
+            <g transform="rotate(-8 48 49)">
+              <rect x="15" y="17" width="64" height="62" rx="21" fill="#8053db"/>
+              <path d="M24 75q8-24 46 0" fill="#5733aa"/>
+              <circle cx="41" cy="42" r="3.5" fill="white"/><circle cx="59" cy="42" r="3.5" fill="white"/>
+              <path d="M44 51q6 8 12 0" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g transform="rotate(8 106 54)">
+              <rect x="72" y="27" width="60" height="54" rx="20" fill="#ffca5c"/>
+              <circle cx="89" cy="48" r="3.3" fill="#542e5f"/><circle cx="106" cy="48" r="3.3" fill="#542e5f"/>
+              <path d="M93 56q5 6 10 0" stroke="#542e5f" stroke-width="3" stroke-linecap="round" fill="none"/>
+            </g>
+            <path d="M43 62l31 7 31-7v17l-31 7-31-7z" fill="#fff" stroke="#9f83db" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M74 69v16" stroke="#9f83db" stroke-width="2"/>
+            <path d="M92 1l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#19ad89"/>
+            <path d="M139 25v11m-5-5h10" stroke="#8668e2" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <strong>找位师父，一起过关</strong>
+          <p>你可以同时拜多位师父，向他们请教。</p>
+          <button class="quiet" @click="picker?.prefill('')">去找师父<Icon name="arrow" :size="15"/></button>
+        </div>
+        <section v-for="group in groups" :key="group.title" class="relation-group" :data-tone="group.tone" :aria-label="group.title">
+          <h3>{{group.title}} <span>{{group.items.length}}</span></h3>
           <div v-for="item in group.items" :key="item.id" class="submission-line">
+            <PeerAvatar :name="item.username"/>
             <div class="peer">
-              <strong>{{item.username}}</strong> <small>{{item.xp}} XP</small>
+              <strong>{{item.username}}</strong>
+              <small>{{item.xp}} XP</small>
               <div v-if="item.status==='pending'">{{pendingLabel(item)}}<template v-if="item.requestedBy===me.id"> · <span>等待对方确认</span></template></div>
             </div>
             <template v-if="item.status==='pending'">
@@ -267,31 +335,40 @@ onMounted(load)
             </template>
             <template v-else>
               <button v-if="item.mentorId===me.id" class="text-action" :aria-label="'查看徒弟成长档案 '+item.username" @click="seeGrowth(item.id,item.username,$event)"><Icon name="growth" :size="16"/>成长档案</button>
-              <button class="quiet" :disabled="saving" @click="ending=item.id">解除</button>
+              <button class="end-link" :disabled="saving" @click="ending=item.id">解除</button>
             </template>
           </div>
         </section>
+        <details class="rules">
+          <summary>师父能做什么？怎样出师？</summary>
+          <p>师父能查看徒弟的学习进度和专项等级，通过同版本关卡后才可以师父身份评审。徒弟的 XP 追平或超过师父，并通过师父已完成的全部关卡，就会自动出师。</p>
+        </details>
       </section>
-    </div>
-    <p v-else class="offline-note">登录后可以搜索师父和徒弟、加入班级和小组。</p>
-    <GraduationHistory v-if="signedIn&&me" :user-id="me.id"/>
-    <section class="panel organization">
-        <h2>班级与小组</h2>
-        <p v-if="!orgs.length">向老师索取邀请码，加入后就能看到已布置的任务。</p>
-        <ul class="flat-list">
-          <li v-for="entry in orgs" :key="entry.id">
-            <button class="text-action" :aria-pressed="organization?.id===entry.id" @click="orgDetails(entry.id)">{{entry.title}}</button>
-            <span class="tag">{{labels[entry.kind]}}</span>
-          </li>
-        </ul>
-        <div class="join">
-          <label>邀请码<input v-model.trim="invite" :disabled="!signedIn"></label>
-          <button class="primary" :disabled="!invite||!signedIn||saving" @click="change('/organizations/join','POST',{inviteCode:invite},()=>invite='','已加入，可在消息中查看任务。')">加入</button>
+      <section class="panel organization org-list">
+        <div class="section-head">
+          <h2><Icon name="layers"/>班级与小组</h2>
+          <button v-if="mayOrganize" class="quiet" @click="orgDialog?.open(true)">＋ 新建</button>
         </div>
-    </section>
-    <section v-if="organization" class="panel organization">
-      <div class="card-title">
-        <h2>{{organization.title}}</h2><span>{{organization.memberCount}} 人 · {{organization.assignmentCount}} 项任务</span>
+        <button v-if="!orgs.length" class="join-hint" @click="orgDialog?.open()">
+          <span>有邀请码？<small>加入后可以查看成员和已布置的任务</small></span><Icon name="arrow"/>
+        </button>
+        <button v-for="entry in orgs" :key="entry.id" class="org-row" :aria-label="entry.title" :aria-pressed="organization?.id===entry.id" @click="selectOrganization(entry.id)">
+          <span class="org-icon" :class="entry.kind"><Icon :name="entry.kind==='class'?'layers':'projects'"/></span>
+          <span class="org-name">{{entry.title}}<small>{{labels[entry.kind]}} · {{entry.role==='owner'?'我创建的':'创建者 '+entry.ownerName}}</small></span>
+          <Icon name="chevron" :size="16"/>
+        </button>
+        <div v-if="offset||mayPage" class="actions">
+          <button class="quiet" :disabled="!offset" @click="move(-size)">上一页</button>
+          <button class="quiet" :disabled="!mayPage" @click="move(size)">下一页</button>
+        </div>
+      </section>
+      </div>
+      <MentorPicker ref="picker" v-model:student="inviting" :me="me" :saving="saving" @send="requestMentor" @sync="emit('sync')"/>
+    </div>
+    <section v-if="organization" ref="orgPanel" tabindex="-1" class="panel organization org-detail">
+      <div class="section-head">
+        <div><h2>{{organization.title}}</h2><p>{{organization.memberCount}} 人 · {{organization.assignmentCount}} 项任务</p></div>
+        <button class="quiet" @click="closeOrganization">收起详情</button>
       </div>
       <div v-if="organization.kind==='group'" class="inset">
         <strong>小组协作</strong>
@@ -310,7 +387,27 @@ onMounted(load)
         </template>
         <button v-else-if="signedIn&&organization.ownerId!==me?.id" class="quiet" @click="picker?.prefill(organization.ownerName)">向创建者拜师</button>
       </div>
-      <h3>已布置任务</h3>
+      <div class="section-head detail-head">
+        <h3>已布置任务</h3>
+        <button v-if="organization.canManage" class="quiet" :aria-expanded="assigning" @click="assigning=!assigning">{{assigning?'取消布置':'＋ 布置任务'}}</button>
+      </div>
+      <div v-if="organization.canManage&&assigning" class="inset">
+        <p v-if="isMicro(task(assignedTask))">小关答题后即时反馈，全部答对即通过。可在「查看进度」跟进，无需提交作品或人工评审。</p>
+        <p v-else-if="task(assignedTask)?.evaluation==='local'">学生用桌面学习器验收，全部通过并同步后即可完成。老师可以查看进度，学生无需上传作品。</p>
+        <p v-else>布置后成员会收到消息。人工任务优先分给已通过同版本关卡的师父。可以在后台「作业评审」指定课程评审人。</p>
+        <div class="actions">
+          <select v-model="assignedTask" aria-label="分配课程任务">
+            <option value="">选择关卡或项目</option>
+            <optgroup v-for="{stage,items} in taskGroups" :key="stage.id" :label="stage.title">
+              <option v-for="item in items" :key="item.id" :value="item.id">{{item.title}} · {{evaluationLabel(item)}}</option>
+            </optgroup>
+            <optgroup v-if="catalog?.upserts.projects?.length" label="项目挑战">
+              <option v-for="item in catalog.upserts.projects" :key="item.id" :value="item.id">{{item.title}} · {{evaluationLabel(item)}}</option>
+            </optgroup>
+          </select>
+          <button class="primary" :disabled="!assignedTask||saving" @click="assignTask">布置任务</button>
+        </div>
+      </div>
       <p v-if="!organization.assignments.length">暂无任务。</p>
       <div v-for="entry in organization.assignments" :key="entry.taskId" class="submission-line">
         <button class="text-action" @click="emit('task',entry.taskId)">{{taskName(entry.taskId)}}</button>
@@ -324,24 +421,7 @@ onMounted(load)
         <button class="quiet" :disabled="assignmentOffset===0" @click="orgDetails(organization.id,memberOffset,assignmentOffset-size)">上一页任务</button>
         <button class="quiet" :disabled="assignmentOffset+size>=organization.assignmentCount" @click="orgDetails(organization.id,memberOffset,assignmentOffset+size)">下一页任务</button>
       </div>
-      <template v-if="organization.canManage">
-        <p v-if="isMicro(task(assignedTask))">小关答题后即时反馈，全部答对即通过。可在「查看进度」跟进，无需提交作品或人工评审。</p>
-        <p v-else-if="task(assignedTask)?.evaluation==='local'">学生用桌面学习器验收，全部通过并同步后即可完成。老师可以查看进度，学生无需上传作品。</p>
-        <p v-else>布置后成员会收到消息。人工任务优先分给已通过同版本关卡的师父。可以在后台「账号与资格」指定课程评审人。</p>
-        <div class="actions">
-          <select v-model="assignedTask" aria-label="分配课程任务">
-            <option value="">选择关卡或项目</option>
-            <optgroup v-for="{stage,items} in taskGroups" :key="stage.id" :label="stage.title">
-              <option v-for="item in items" :key="item.id" :value="item.id">{{item.title}} · {{evaluationLabel(item)}}</option>
-            </optgroup>
-            <optgroup v-if="catalog?.upserts.projects?.length" label="项目挑战">
-              <option v-for="item in catalog.upserts.projects" :key="item.id" :value="item.id">{{item.title}} · {{evaluationLabel(item)}}</option>
-            </optgroup>
-          </select>
-          <button class="primary" :disabled="!assignedTask||saving" @click="assignTask">布置任务</button>
-        </div>
-      </template>
-      <h3>成员和分工</h3>
+      <h3 class="detail-head">成员和分工</h3>
       <div v-if="tracking" class="actions">
         <strong>《{{taskName(tracking)}}》最新进度</strong>
         <span v-if="isMicro(task(tracking))" class="tag">小关 · 全部答对即通过</span>
@@ -350,7 +430,7 @@ onMounted(load)
       </div>
       <div v-for="entry in organization.members" :key="entry.userId" class="member">
         <div class="actions">
-          <strong>{{entry.username}}</strong><span class="tag">{{roles[entry.role]}}</span><span>{{entry.duty}}</span>
+          <PeerAvatar :name="entry.username"/><strong>{{entry.username}}</strong><span class="tag">{{roles[entry.role]}}</span><span>{{entry.duty}}</span>
           <span v-if="entry.workStatus" class="tag">{{workStates[entry.workStatus]}} {{entry.workVersion?'· v'+entry.workVersion:''}}</span>
           <button v-if="entry.submissionId&&!isMicro(task(tracking))" class="text-action" @click="emit('jump',entry.submissionId,tracking)">查看作品</button>
           <template v-if="organization.canManage && entry.role!=='owner'">
@@ -379,14 +459,8 @@ onMounted(load)
         <button class="quiet" :disabled="memberOffset+size>=organization.memberCount" @click="orgDetails(organization.id,memberOffset+size)">下一页成员</button>
       </div>
     </section>
-    <section v-if="mayOrganize" class="panel">
-      <h2>创建组织</h2>
-      <label>类型<select v-model="kind"><option value="class">班级</option><option value="group">小组</option></select></label>
-      <label>名称<input v-model.trim="title"></label>
-      <label v-if="kind==='group'">项目<select v-model="project"><option value="">无</option><option v-for="item in catalog?.upserts.projects" :key="item.id" :value="item.id">{{item.title}}</option></select></label>
-      <label>协作说明<textarea v-model="notes"></textarea></label>
-      <button class="primary" :disabled="!title||saving" @click="change('/organizations','POST',{kind,title,projectId:kind==='group'?project:'',notes},()=>{title='';project='';notes=''},'已创建，点击名称查看邀请码。')">创建</button>
-    </section>
+    <GraduationHistory :user-id="me.id"/>
+    </template>
   </template>
   <template v-else-if="page==='messages'">
     <section class="panel">
@@ -462,7 +536,7 @@ onMounted(load)
       </div>
     </section>
   </div>
-  <div class="actions">
+  <div v-if="page!=='people'" class="actions">
     <button v-if="offset" class="quiet" @click="move(-size)">上一页</button>
     <button v-if="mayPage" class="quiet" @click="move(size)">下一页</button>
   </div>
@@ -471,25 +545,54 @@ onMounted(load)
 
 <style scoped>
 .panel {overflow-wrap:anywhere}
-.peers{align-items:start}
-.relations .graduation-rule{padding:10px 12px;background:#f8f6fd;border-radius:10px;font-size:13px;color:var(--dark)}
-.relations section+section{border-top:1px solid var(--line);margin-top:14px}
-.relations h3{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font-size:15px}
-.relations .submission-line{border-color:var(--line);padding:10px 0}
+.people-tools,.section-head,.section-head h2,.org-row,.join-hint{display:flex;align-items:center;gap:10px}
+.people-tools,.section-head{flex-wrap:wrap}
+.section-head{justify-content:space-between}
+.section-head h2{font-size:19px;letter-spacing:0}
+.section-head h2 svg{color:var(--accent)}
+.total{font-size:13px;color:var(--muted)}
+.peers{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(335px,1fr);gap:20px;align-items:start;margin-bottom:20px}
+.connections{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.relations,.org-list{container-type:inline-size}
+.guest-peers{text-align:center;padding:48px 20px}
+.guest-peers svg{color:var(--accent);margin-bottom:10px}
+.welcome{text-align:center;margin:20px 0 0;background:linear-gradient(130deg,#faf7ff,#f2effe);padding:18px;border-radius:16px}
+.welcome>svg{display:block;width:124px;margin:0 auto 12px}
+.welcome strong{font-size:18px;color:var(--dark)}
+.welcome p{max-width:305px;margin:6px auto 14px;font-size:13px}
+.relation-group{margin-top:20px}
+.relation-group h3{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.relation-group h3 span{background:#f1eef9;border-radius:8px;color:var(--accent);font-size:12px;padding:2px 7px}
+.relation-group[data-tone=waiting]{background:#fff7e5;color:#76461f;padding:14px;border-radius:14px}
+.relation-group[data-tone=waiting] h3{color:#814910}
+.relation-group[data-tone=waiting] h3 span{background:#ffe5ab;color:inherit}
+.relations .submission-line{border-color:var(--line);padding:13px 0;gap:10px}
 .relations .submission-line:last-child{border:0;padding-bottom:0}
-.relations .no-peers{font-size:13px;margin:6px 0}
-.peer{flex:1;min-width:0}
-.relations{container-type:inline-size}
-@container (max-width:320px){
-  .peer small{display:block;margin-top:3px}
-  .relations .text-action,.relations .quiet{padding-inline:7px}
-}
-.peer small{color:var(--muted);white-space:nowrap}
+.peer{flex:1;min-width:76px}
+.peer small,.org-name small,.join-hint small{display:block;color:var(--muted);font-weight:450;font-size:12px;margin-top:4px}
 .peer div{margin-top:4px;font-size:12px;color:var(--accent)}
-.danger{color:#a03535}
-.join{display:flex;align-items:flex-end;gap:10px;max-width:400px;margin:12px 0 4px}
-.join label{flex:1;min-width:0;margin:0}
-.organization {margin-bottom:17px}
+.end-link{color:var(--muted);font-size:13px;padding:8px}
+.end-link:hover,.danger{color:#a03535}
+.rules{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+.rules summary{font-size:13px;color:var(--muted);cursor:pointer}
+.rules p{font-size:13px;margin-bottom:0}
+.org-row,.join-hint{width:100%;text-align:left;border-radius:13px;gap:12px;justify-content:space-between;color:var(--dark);font-size:14px;font-weight:680}
+.org-row{padding:11px 8px;margin-top:8px}
+.org-row:hover,.join-hint:hover{background:#f6f2ff}
+.org-row .org-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;background:#e8f0ff;border-radius:13px;color:#3065aa}
+.org-icon.group{background:#dbf5ec;color:#14765c}
+.org-name{min-width:0;flex:1}
+.org-row svg,.join-hint svg{flex:none}
+.join-hint{padding:16px;margin-top:15px;background:#f0faf7;color:#196454}
+.org-detail{margin-bottom:18px;scroll-margin-top:15px}
+.org-detail:focus{outline:none}
+.detail-head{margin:20px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
+@container (max-width:350px){
+  .relations .text-action,.relations .quiet,.end-link{padding-inline:6px}
+  .relations .submission-line{gap:6px}
+}
+@media(max-width:920px){.peers{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:630px){.people-tools{margin-top:7px}.section-head h2{font-size:17px}}
 .member {border-bottom:1px solid var(--line)}
 .member, .submission-line, .actions {font-size:14px}
 .actions select {flex:1; min-width:12em; max-width:32em}

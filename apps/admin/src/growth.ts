@@ -1,4 +1,4 @@
-import { APIError, request, type Batch } from './api'
+import { APIError, request } from './api'
 import { replayReport, type ReplaySubmission } from './replay'
 import { escape as esc, get, input, select } from './editor'
 import { JobAdmin, link, money, stamp } from './jobs'
@@ -41,6 +41,7 @@ function roster(list: GrowthList, filters: Filters, offset: number) {
   const organizations = Object.fromEntries(list.organizations.map(org =>
     [org.id, (org.kind === 'class' ? '班级 · ' : '小组 · ') + org.title]))
   const filtered = filters.q || filters.organizationId
+  if(!list.total&&!filtered)return '<section class="panel empty">学生注册后，就能在这里查看学习进度和项目经历。</section>'
   return `<section class="panel growth-list">
     <div class="panel-heading">
       <div><h2>学生名册</h2><p>选择学生查看学习、专项评级、项目证据与收入。组织筛选只限定名单，数据涵盖该生的全部经历。</p></div>
@@ -48,8 +49,8 @@ function roster(list: GrowthList, filters: Filters, offset: number) {
     </div>
     <form class="growth-filters" data-form="growth-search">
       ${input('q', '学生用户名', filters.q, 'type="search" placeholder="输入全部或部分用户名" autocomplete="off"')}
-      ${select('organizationId', '所属组织', filters.organizationId, { '': '全部班级和小组', ...organizations })}
-      <div><button type="submit" class="button primary">查询</button>${trigger('reset', '重置')}</div>
+      ${list.organizations.length?select('organizationId', '所属组织', filters.organizationId, { '': '全部班级和小组', ...organizations }):''}
+      <div><button type="submit" class="button primary">查询</button>${filtered?trigger('reset', '重置'):''}</div>
     </form>
     ${list.items.length ? `<div class="growth-table" tabindex="-1">
       <div class="growth-row growth-columns" aria-hidden="true"><span>学生与学习进度</span><span>项目验收 / 参与</span>
@@ -175,8 +176,7 @@ function experience(p: GrowthProject, index: number) {
   </article>`
 }
 
-function replayHistory(items: ReplaySubmission[] | undefined, catalog?: Batch['upserts']) {
-  const names = new Map([...(catalog?.tasks ?? []), ...(catalog?.projects ?? [])].map(item => [item.id, item.title]))
+function replayHistory(items: ReplaySubmission[] | undefined) {
   const empty = items ? '还没有需要核验的提交。' : '暂时无法读取核验记录，请稍后刷新。'
   return `<section class="panel growth-replays">
     <div class="panel-heading">
@@ -189,7 +189,7 @@ function replayHistory(items: ReplaySubmission[] | undefined, catalog?: Batch['u
           ? entry.repository + '/tree/' + entry.commitSha + '/' + (entry.directory || '').split('/').map(encodeURIComponent).join('/') : ''
         return `<div class="growth-result">
           <div class="growth-line">
-            <strong>${esc(names.get(entry.taskId) ?? entry.taskId)}</strong>
+            <strong>${esc(entry.taskTitle || entry.taskId)}</strong>
             <small>${stamp(entry.createdAt)} · 任务 v${esc(entry.taskVersion)} · 规则 v${esc(entry.ruleVersion)}
               ${src ? ' · ' + link(src, '查看 ' + entry.commitSha.slice(0, 8) + ' ↗') : ''}</small>
           </div>
@@ -243,8 +243,8 @@ export class GrowthAdmin {
   private jobId = ''
   task?: JobAdmin
 
-  view(dimensions: Labels, statuses: Labels, catalog?: Batch['upserts']) {
-    const content = this.student ? profile(this.student, this.projectOffset, dimensions, statuses, replayHistory(this.replays, catalog))
+  view(dimensions: Labels, statuses: Labels) {
+    const content = this.student ? profile(this.student, this.projectOffset, dimensions, statuses, replayHistory(this.replays))
       : this.list ? roster(this.list, this.filters, this.offset)
         : '<section class="panel empty">暂时无法查看学生名册，请刷新重试。</section>'
     return '<div class="growth">' + content + '</div>'

@@ -1,6 +1,6 @@
 {
   "name": "allstack-desktop",
-  "version": "26.12.30-beta.3",
+  "version": "26.12.31-beta.1",
   "private": true,
   "type": "module",
   "scripts": {

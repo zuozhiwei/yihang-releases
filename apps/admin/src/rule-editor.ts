@@ -464,7 +464,10 @@ export function showRuleValidation(form: HTMLFormElement, focus = false): boolea
   feedback.classList.toggle('failure', Boolean(issue))
   text.setAttribute('aria-invalid', String(Boolean(issue)))
   insert.disabled = !canInsert(text.value)
-  if (issue && focus) text.focus()
+  if (issue && focus) {
+    text.closest('details')?.setAttribute('open','')
+    text.focus()
+  }
   return !issue
 }
 

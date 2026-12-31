@@ -12,11 +12,23 @@ import { ReleaseAdmin } from './releases'
 import brand from './brand.svg'
 import { replayReport, type Replay } from './replay'
 
-type Section = 'catalog' | 'publish' | 'releases' | 'feedback' | 'jobs' | 'growth' | 'users' | 'ratings' | 'audit'
+import { capacity, dashboard, directory, dimensions, type ReviewTask, type Overview } from './workspace'
+import books from './books.svg'
+import './workspace.css'
+
+type Section = 'home' | 'reviews' | 'catalog' | 'publish' | 'releases' | 'feedback' | 'jobs' | 'growth' | 'users' | 'ratings' | 'audit'
 const labels: Record<Section, string> = {
-  catalog: '课程内容', publish: '发布审核', releases: '安装包', feedback:'问题反馈', jobs: '小组任务', growth: '学生成长', users: '账号与资格', ratings: '专项评级', audit: '审计记录',
+  home:'工作台', reviews:'作业评审', catalog: '课程内容', publish: '发布审核', releases: '安装包', feedback:'问题反馈', jobs: '小组任务', growth: '学生成长', users: '账号管理', ratings: '专项评级', audit: '审计记录',
 }
+const navigation: [string,Section[]][] = [
+  ['', ['home','feedback']],
+  ['教学', ['catalog','publish','growth','jobs']],
+  ['人员与评审', ['users','reviews','ratings']],
+  ['系统', ['releases','audit']],
+]
 const icons: Record<Section, string> = {
+  home:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  reviews:'<path d="M5 4h9m-9 5h6M5 14h3M5 19h5m2-4 7-7 3 3-7 7-4 1z"/>',
   feedback:'<path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM12 8v3m0 3v.1"/>',
   releases: '<path d="M3 7.5 12 3l9 4.5V17l-9 4-9-4zM3 7.5l9 4.5 9-4.5M12 12v9M7.5 5.25l9 4.5"/>',
   growth: '<path d="M3 4v16h18M6 14l5-5 3 3 7-8m-6 0h6v6"/>',
@@ -31,11 +43,6 @@ const statusLabels: Record<string, string> = {
   awaiting_assignment: '待分配', collecting: '收集评审', needs_review: '待复核', effective: '已生效',
   not_passed: '未通过', passed: '通过', not_evaluated: '待评估', revoked: '评级已撤销',
 }
-const roles = { student: '学生', mentor: '教师', admin: '管理员' }
-const dimensions: Record<string, string> = {
-  frontend: '前端开发', backend: '后端开发', database: '数据库', deployment: '部署运维',
-  testing: '测试质量', design: '系统设计', communication: '需求沟通', coordination: '项目统筹',
-}
 const limit = 20
 const app = document.querySelector<HTMLDivElement>('#app')!
 let jobs = new JobAdmin()
@@ -44,15 +51,18 @@ let feedback = new FeedbackAdmin()
 let releases = new ReleaseAdmin()
 const brandMark = `<img class="brand-mark" src="${brand}" alt="">`
 type ReviewFallback = Pick<User, 'id' | 'username'>
-type ReviewTask = { id:string; title:string; waiting:number; reviewers:string }
 const state = {
   user: null as User | null,
-  section: 'catalog' as Section,
+  section: 'home' as Section,
+  overview: null as Overview | null,
+  userQuery: '',
+  editContent: false,
   group: 'stages' as RecordGroup,
   stageId: '',
   taskId: '',
   selected: '',
   newMicro: false,
+  choices: [] as Pick<Entity,'id'|'title'>[],
   catalog: null as Batch | null,
   drafts: null as Batch | null,
   users: [] as User[],
@@ -70,8 +80,6 @@ const state = {
 }
 
 const icon = (key: Section) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`
-const roleName = (role: string) => roles[role as keyof typeof roles] ?? role
-const options = (list: User[]) => list.map(user => `<option value="${esc(user.id)}">${esc(user.username)}</option>`).join('')
 const timestamp = (time: string) => {
   const date = new Date(time)
   return Number.isNaN(date.valueOf()) ? time : new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(date)
@@ -107,7 +115,7 @@ function login() {
     </div>
     <div class="login-card panel">
       <h1>管理员登录</h1>
-      <p>登录后管理课程、学生和安装包。</p>
+      <p>${location.hash === '#feedback' ? '登录后打开用户反馈。' : '管理课程、学生、安装包和用户反馈。'}</p>
       ${banner()}
       <form data-form="login">
         ${input('username', '用户名', '', 'autocomplete="username" autocapitalize="none" spellcheck="false" required')}
@@ -150,6 +158,7 @@ function mayCreate() {
 }
 
 function navigateCatalog(group: RecordGroup, stageId = '', taskId = '', selected = '') {
+  state.editContent=false
   state.group = group
   state.stageId = stageId
   state.taskId = taskId
@@ -194,6 +203,22 @@ function catalogChoices(group: RecordGroup, currentID?: string) {
     .map(row => row.status === '待下架' ? { ...row.record, title: row.record.title + '（待下架）' } : row.record)
 }
 
+const evaluationNames:Record<string,string>={manual:'人工评审',micro:'即时练习',local:'本地实操',auto:'自动验收',rating:'专项评级'}
+function catalogSummary(item:Entity, drill:string) {
+  const children = state.group==='stages'?catalogRows('tasks').filter(r=>r.record.stageId===item.id):
+    state.group==='tasks'?catalogRows('courses').filter(r=>r.record.taskId===item.id):[]
+  return `<div class="content-preview">
+    <div class="chips">${[evaluationNames[item.evaluation??''],item.xp!==undefined?item.xp+' XP':'',item.quiz?.length?item.quiz.length+' 道题':'',item.videos?.length?item.videos.length+' 个视频':''].filter(Boolean).map(t=>`<span>${t}</span>`).join('')}</div>
+    <p>${esc(item.summary||item.goal||'暂无简介')}</p>
+    <div class="form-actions">${drill}${action('edit-entity','编辑'+groupLabels[state.group],drill?'':'primary')}</div>
+    ${children.length?`<h3>${state.group==='stages'?'本阶段关卡':'本关课程'} · ${children.length}</h3>
+      ${children.map(({record:r},i)=>`<button class="child-row" data-action="open-child" data-id="${esc(r.id)}"><small>${String(i+1).padStart(2,'0')}</small><b>${esc(r.title)}</b><small>${evaluationNames[r.evaluation??'']||''} ›</small></button>`).join('')}`:''}
+    ${item.quiz?.length?`<h3>题目</h3><ol>${item.quiz.map(q=>`<li>${esc(q.prompt)}</li>`).join('')}</ol>`:''}
+    ${item.markdown?`<h3>正文摘录</h3><p class="excerpt">${esc(item.markdown.slice(0,420))}${item.markdown.length>420?'…':''}</p>`:''}
+    ${item.requirements?.length?`<h3>任务要求</h3><ul>${item.requirements.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}
+  </div>`
+}
+
 function catalogView() {
   const rows = scopedRows()
   const current = rows.find(row => row.record.id === state.selected)
@@ -219,22 +244,23 @@ function catalogView() {
       ${rows.length ? `<ul class="record-list">
         ${rows.map(({ record, status }) => `<li><button type="button" data-action="select-entity" data-id="${esc(record.id)}"
           class="${record.id === state.selected ? 'selected' : ''}" aria-pressed="${record.id === state.selected}">
-          <span><strong>${esc(record.title)}</strong><small>${record.kind === 'micro' ? '即时练习 · ' + record.quiz?.length + ' 题 · ' : record.evaluation === 'local' ? '本地实操 · ' : ''}${esc(record.id)}</small></span><span class="badge ${status === '已发布' ? 'success' : 'pending'}">${status}</span>
+          <span><strong>${esc(record.title)}</strong><small>${record.kind==='micro'?'即时练习 · '+record.quiz?.length+' 题':evaluationNames[record.evaluation??'']??''}</small></span><span class="badge ${status === '已发布' ? 'success' : 'pending'}">${status}</span>
         </button></li>`).join('')}
       </ul>` : empty('此处暂无' + groupLabels[state.group] + '。')}
     </section>
     <section class="panel editor">
       ${selection ? `<div class="panel-heading"><div><h2>${creating ? '新建' + groupLabels[state.group] : esc(selection.title)}</h2>
         <p>${current?.old?.taskVersion
-          ? current.old.kind === 'micro' ? `已发布即时练习 v${current.old.taskVersion}` : `已发布任务 v${current.old.taskVersion} · 规则 v${current.old.ruleVersion} · 标准 v${current.old.rubricVersion}`
-          : '保存草稿后，可在发布审核中查看。'}</p></div>${drill}</div>
+          ? current.old.kind === 'micro' ? `已发布即时练习 v${current.old.taskVersion}` : `已发布 v${current.old.taskVersion}${current.old.rule?.cases?.length?' · 验收规则 v'+current.old.ruleVersion:''}${current.old.evaluation==='rating'?' · 评级标准 v'+current.old.rubricVersion:''}`
+          : creating ? '保存草稿后，可在发布审核中查看。' : esc(current?.status)}</p></div></div>
         ${current?.status === '待下架' ? `<p class="callout">此记录将在下次发布时下架。${draftButtons(current.status, Boolean(current.old))}</p>` :
+          !creating&&!state.editContent ? catalogSummary(selection,drill) :
           `<form data-form="entity">
             ${entityForm(selection, state.group, Boolean(current), catalogChoices('stages', selection.stageId), catalogChoices('projects', selection.projectId), catalogChoices('tasks'))}
             ${state.group === 'tasks' ? microEditor(selection.quiz) : ''}
             <div class="form-actions">
               <button class="button primary" type="submit">保存草稿</button>
-              ${draftButtons(current?.status, Boolean(current?.old))}
+              ${action('cancel-edit','取消')} ${draftButtons(current?.status, Boolean(current?.old))}
             </div>
           </form>`}
       ` : empty('选择一条记录编辑，或新建' + groupLabels[state.group] + '。')}
@@ -260,7 +286,7 @@ function missingParent(group: RecordGroup, record: Entity) {
 }
 
 function publishView() {
-  return `<div class="publish-grid">
+  return `${capacity(state.overview,true)}<div class="publish-grid">
     <section class="panel">
       <div class="panel-heading"><div><h2>待发布变化</h2><p>当前公共版本 v${state.catalog?.toVersion ?? 0} · ${draftCount()} 条变更</p></div></div>
       ${draftCount() ? `<div class="review-list">
@@ -273,10 +299,10 @@ function publishView() {
     </section>
     <section class="panel">
       <div class="panel-heading"><div><h2>批量导入草稿</h2><p>上传按实体类型分组的课程 JSON，文件上限 4 MiB。</p></div></div>
-      <form data-form="import" class="import-form">
+      <details class="tool-fold"><summary>选择导入文件</summary><form data-form="import" class="import-form">
         <label class="field"><span>课程 JSON 文件</span><input type="file" name="file" accept=".json,application/json" required></label>
         <button class="button" type="submit">导入草稿</button>
-      </form>
+      </form></details>
     </section>
   </div>`
 }
@@ -326,69 +352,17 @@ function pagination(length: number) {
 }
 
 function usersView() {
-  const pending = state.reviewTasks.filter(task => task.waiting > 0)
-  const fallback = state.fallbackReviewer
-  const user = state.users.find(item => item.id === state.selectedUser)
-  return `<div class="workspace">
-    <section class="panel records">
-      <div class="panel-heading"><div><h2>注册用户</h2><p>全站默认评审人 · ${esc(fallback?.username ?? '尚未设置')}</p></div></div>
-      ${pending.length ? `<div class="review-backlog" role="status"><strong>有作业等待分配</strong>
-        ${pending.map(task => `<div>${esc(task.title)} · ${task.waiting} 份</div>`).join('')}
-        <p>可指定课程评审人或设置全站默认评审人。提交者不能自评。</p></div>` : ''}
-      ${state.users.length ? `<ul class="record-list">${state.users.map(item => `<li><button data-action="select-user" data-id="${esc(item.id)}"
-        class="${user?.id === item.id ? 'selected' : ''}"><span><strong>${esc(item.username)}</strong><small>${item.xp} XP</small></span><span class="badge">${esc(roleName(item.role))}</span></button></li>`).join('')}</ul>` :
-        empty('当前页没有注册用户。')}
-      ${pagination(state.users.length)}
-    </section>
-    <section class="panel editor">
-      ${user ? `<div class="panel-heading"><div><h2>${esc(user.username)}</h2>
-        <p>GitHub：${user.githubStatus === 'verified' ? esc(user.githubLogin ?? '已验证') : '未验证'}</p></div></div>
-        <dl class="evidence"><dt>用户 ID</dt><dd><code>${esc(user.id)}</code></dd></dl>
-        <p>教师可管理班级、小组和实战任务。拜师和收徒只看双方的云端 XP，无需更改角色。</p>
-        <form data-form="role">
-          ${select('role', '平台角色', user.role, roles)}
-          <button class="button" type="submit">更新角色</button>
-        </form>
-        <form class="separated" data-form="review-tasks">
-          <fieldset><legend>课程评审人</legend>
-            <p class="muted">普通作业先交给通过同版本的师父，其次交给通过同版本且 XP 更高的同学。两者都没有时，由指定评审人批改。授权覆盖所选关卡的各版本，无需本人通关。</p>
-            ${state.reviewTasks.map(task => `<label class="course-reviewer"><input type="checkbox" name="taskIds" value="${esc(task.id)}" ${user.reviewTasks?.includes(task.id) ? 'checked' : ''}>
-              <span>${esc(task.title)}${task.waiting ? `<strong> · ${task.waiting} 份待分配</strong>` : ''}
-              <small>${esc(task.id)} · ${task.reviewers ? '已指定 '+esc(task.reviewers) : '暂未指定'}</small></span></label>`).join('') || '<p class="muted">目前没有人工评审任务。</p>'}
-          </fieldset>
-          <button class="button" type="submit">保存课程评审权限</button>
-        </form>
-        <form class="separated" data-form="review-fallback">
-          <fieldset><legend>全站默认评审人</legend>
-            <p class="muted">当前为${fallback ? '「'+esc(fallback.username)+'」' : '未设置'}。普通作业没有合格师父、其他合格同学和指定课程评审人时，才交给此人。覆盖待分配作业和以后新增的关卡。不能自评，不影响专项评级。</p>
-          </fieldset>
-          <button class="button" type="submit">${user.id === fallback?.id ? '取消全站默认评审人' : '设为全站默认评审人'}</button>
-        </form>
-        <form class="separated" data-form="qualifications">
-          <fieldset><legend>正式评级资格</legend><div class="check-grid">
-            ${Object.entries(dimensions).map(([id, title]) => `<label><input type="checkbox" name="dimensions" value="${id}"
-            ${user.qualifications?.includes(id) ? 'checked' : ''}>${title}</label>`).join('')}
-          </div></fieldset>
-          <button class="button primary" type="submit">保存评审资格</button>
-        </form>
-        <details class="separated"><summary>调整经验账本</summary>
-          <form data-form="xp" class="import-form">
-            ${input('amount', 'XP 变动额度（允许负值）', '', 'type="number" required min="-1000" max="1000"')}
-            ${input('taskId', '相关关卡 ID（可选）')}
-            ${area('reason', '调整原因', '', 3, 'required')}
-            <button class="button" type="submit">写入账本</button>
-          </form>
-        </details>` : empty('选择注册用户以编辑权限。')}
-    </section>
-  </div>`
+  return directory(state,state.page || state.users.length===limit ? pagination(state.users.length) : '')
 }
 
 function ratingsView() {
-  return `<div class="workspace">
+  const readiness=capacity(state.overview)
+  if(!state.page&&!state.ratings.length)return readiness+'<section class="panel empty">还没有专项评级申请。</section>'
+  return `${readiness}<div class="workspace">
     <section class="panel records">
       <div class="panel-heading"><div><h2>评级轮次</h2><p>分配独立评审，处理待复核结论。</p></div></div>
       ${state.ratings.length ? `<ul class="record-list">${state.ratings.map(item => `<li><button data-action="select-rating" data-id="${esc(item.id)}"
-        class="${state.rating?.id === item.id ? 'selected' : ''}"><span><strong>${esc(state.catalog?.upserts.projects?.find(project => project.id === item.taskId)?.title ?? item.taskId)}</strong>
+        class="${state.rating?.id === item.id ? 'selected' : ''}"><span><strong>${esc(state.overview?.capacity.find(project => !project.draft && project.id === item.taskId)?.title ?? item.taskId)}</strong>
           <small>${item.receivedCount}/${item.requiredCount} 份 · ${esc(timestamp(item.createdAt))}</small></span>
           <span class="badge ${item.status === 'effective' ? 'success' : 'pending'}">${esc(statusLabels[item.status] ?? item.status)}</span></button></li>`).join('')}</ul>` :
         empty('当前页没有专项评级申请。')}
@@ -400,6 +374,7 @@ function ratingsView() {
 
 function ratingDetail(rating: Rating) {
   const canAssign = rating.status === 'awaiting_assignment' || rating.status === 'collecting'
+  const candidates = rating.candidates ?? []
   const revision = state.revision
   const link = safeSource(revision?.repository && /^[0-9a-f]{40}$/i.test(revision.commitSha)
     ? revision.repository + '/tree/' + revision.commitSha + (revision.directory ? '/' + revision.directory.split('/').map(param).join('/') : '')
@@ -415,11 +390,14 @@ function ratingDetail(rating: Rating) {
     </dl>` : ''}
     ${canAssign ? `<form class="separated" data-form="assign">
       <h3>分配 ${rating.requiredCount} 名正式评审者</h3>
-      <p class="muted">候选账号须具备该项目涉及的各维度资格。可从账号页复制用户 ID。</p>
-      ${rating.receivedCount ? '<p class="muted">已提交的评分会保留。只能替换尚未评分的评审者。</p>' : ''}
-      <datalist id="qualified-reviewers">${options(state.users.filter(user => user.id !== rating.userId && rating.snapshot?.rubric?.every(dimension => user.qualifications?.includes(dimension.id))))}</datalist>
-      ${Array.from({ length: rating.requiredCount }, (_, index) =>
-        input('reviewer', '评审者 ' + (index + 1), rating.reviewerIds?.[index], 'list="qualified-reviewers" required')).join('')}
+      <p>${candidates.length} 名合格候选人。已提交的评分会保留，不能替换评分人。</p>
+      ${Array.from({ length: rating.requiredCount }, (_, index) => {
+        const current=rating.reviewerIds?.[index]
+        const names:Record<string,string>={'':'选择评审人'}
+        if(current) names[current]='原评审人（保留已提交的评分）'
+        for(const u of candidates)names[u.id]=u.username
+        return select('reviewer','评审者 '+(index+1),current,names)
+      }).join('')}
       <button class="button primary" type="submit">保存评审分配</button>
     </form>` : ''}
     ${rating.reviews?.length ? `<div class="separated review-list"><h3>已公开的独立评审</h3>
@@ -474,23 +452,40 @@ function resolutionForm(rating: Rating) {
   </form>`
 }
 
+const auditLabels:Record<string,string>={
+  'user.role':'修改平台角色','rating.qualifications':'更新评级资格','xp.adjust':'调整经验账本',
+  'review.fallback':'更改默认评审人','course.reviewers':'修改作业授权','feedback.status':'处理反馈',
+  'content.publish':'发布课程','github.bind':'绑定 GitHub','guest.claim':'合并游客进度',
+  'rating.assign':'分配评级评审人','rating.resolve':'复核评级','rating.revoke':'撤销评级',
+  'release.github.import':'从 GitHub 导入安装包','release.publish':'发布安装包','release.unpublish':'撤回安装包',
+  'release.delete':'删除安装包','release.upload':'上传安装包','job.publish':'发布小组任务',
+  'job.claim':'认领任务','job.plan':'安排分工','job.confirm':'确认分工','job.contribute':'提交个人贡献',
+  'job.deliver':'提交交付物','job.review':'验收任务','job.takeover':'接管任务','job.cancel':'取消任务','job.release':'释放任务',
+  'job.record_payment':'登记付款','job.confirm_receipt':'确认收款','job.dispute_payment':'提出款项异议',
+  'job.invite_start':'发起组队','job.invite_accept':'接受邀请','job.invite_decline':'拒绝邀请','job.invite_add':'追加邀请',
+  'job.invite_remove':'移除邀请','job.invite_cancel':'取消组队','job.invite_confirm':'确认组队',
+}
 function auditView() {
   return `<section class="panel">
-    <div class="panel-heading"><div><h2>已记录的管理操作</h2><p>包含授权、评审分配与复核等操作。</p></div></div>
-    ${state.audit.length ? `<div class="table-scroll"><table><thead><tr><th>时间</th><th>操作</th><th>对象</th><th>操作者</th><th>详情</th></tr></thead>
-      <tbody>${state.audit.map(entry => `<tr><td>${esc(timestamp(entry.createdAt))}</td><td>${esc(entry.action)}</td>
-      <td><code>${esc(entry.target)}</code></td><td><code>${esc(entry.actorId || '系统')}</code></td><td class="multiline">${esc(entry.detail || '—')}</td></tr>`).join('')}</tbody></table></div>` :
-    empty('当前页没有审计记录。')}
+    <div class="panel-heading"><div><h2>管理操作</h2><p>按时间倒序排列，展开查看操作对象和完整记录。</p></div></div>
+    ${state.audit.length ? state.audit.map(entry => `<details class="audit-event">
+      <summary><b>${esc(auditLabels[entry.action]??entry.action)}</b><span>${esc(entry.actorName || entry.actorId || '系统')}</span>
+        <time>${esc(timestamp(entry.createdAt))}</time></summary>
+      <dl><dt>操作</dt><dd>${esc(entry.action)}</dd><dt>对象</dt><dd>${esc(entry.target||'—')}</dd>
+        <dt>操作者 ID</dt><dd>${esc(entry.actorId || '系统')}</dd><dt>详情</dt><dd class="multiline">${esc(entry.detail || '—')}</dd></dl>
+    </details>`).join('') : empty('当前页没有审计记录。')}
     ${pagination(state.audit.length)}
   </section>`
 }
 
 const activeJobs = () => state.section === 'growth' ? growth.task : state.section === 'jobs' ? jobs : undefined
 const views: Record<Section, () => string> = {
+  home: () => dashboard(state.overview, books, icon),
+  reviews: usersView,
   releases: () => releases.view(),
   feedback: () => feedback.view(),
-  jobs: () => jobs.view(state.catalog?.upserts.projects ?? [], state.user!.id),
-  growth: () => growth.task?.view([], state.user!.id) ?? growth.view(dimensions, statusLabels, state.catalog?.upserts),
+  jobs: () => jobs.view(state.choices, state.user!.id),
+  growth: () => growth.task?.view([], state.user!.id) ?? growth.view(dimensions, statusLabels),
   catalog: catalogView, publish: publishView, users: usersView, ratings: ratingsView, audit: auditView,
 }
 
@@ -502,22 +497,30 @@ function render() {
   app.innerHTML = `<div class="layout">
     <aside class="sidebar">
       <div class="brand">${brandMark}<span>一行<small>管理后台</small></span></div>
-      <nav aria-label="管理功能">
-        ${Object.entries(labels).map(([key, label]) => `<button data-action="section" data-section="${key}" aria-current="${key === state.section ? 'page' : 'false'}">
-          ${icon(key as Section)} ${label}
-          ${key === 'publish' && draftCount() ? `<span class="nav-count">${draftCount()}</span>` : ''}
-        </button>`).join('')}
+      <nav id="management" aria-label="管理功能">
+        ${navigation.map(([title,keys])=>`${title?`<small>${title}</small>`:''}
+          ${keys.map(key=>`<button data-action="section" data-section="${key}" aria-current="${key===state.section?'page':'false'}">
+            ${icon(key)} ${labels[key]}
+          </button>`).join('')}`).join('')}
       </nav>
       <div class="identity"><div class="avatar" aria-hidden="true">${esc(state.user.username.at(0)?.toUpperCase())}</div>
-        <div><strong>${esc(state.user.username)}</strong><small>管理员</small></div>${action('logout', '退出', 'subtle small')}</div>
+        <div><strong>${esc(state.user.username)}</strong><small>管理员</small></div>${action('logout', '退出', 'subtle small')}
+        <button data-action="menu" class="button small menu" aria-controls="management" aria-expanded="false">菜单</button></div>
     </aside>
     <main class="main">
-      <header class="page-heading"><div><p class="eyebrow">管理后台</p><h1>${labels[state.section]}</h1></div>
+      <header class="page-heading"><div><p class="eyebrow">${navigation.find(([,keys])=>keys.includes(state.section))?.[0]||'管理后台'}</p><h1>${labels[state.section]}</h1></div>
         ${action('refresh', '刷新', 'small')}</header>
       ${banner()}
       ${views[state.section]()}
     </main>
   </div>`
+  const currentNav=app.querySelector<HTMLElement>('.sidebar nav [aria-current=page]')!
+  if(innerWidth<=740)currentNav.parentElement!.scrollLeft=currentNav.offsetLeft-30
+  else currentNav.closest('aside')!.scrollTop=Math.max(0,currentNav.offsetTop-innerHeight+90)
+  for (const list of app.querySelectorAll<HTMLElement>('.record-list')){
+    const active=list.querySelector<HTMLElement>('.selected')
+    if(active)list.scrollTop=Math.max(0,active.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2)
+  }
   activeJobs()?.afterRender(app)
   if (state.section === 'growth') growth.afterRender(app)
   const form = app.querySelector<HTMLFormElement>('form[data-form=entity]')
@@ -542,7 +545,11 @@ async function loadCatalog() {
 const pageParams = () => '?limit=' + limit + '&offset=' + state.page * limit
 
 async function loadSection() {
+  if (['home','ratings','publish'].includes(state.section)) {
+    state.overview = await request<Overview>('/api/admin/overview')
+  }
   switch (state.section) {
+    case 'home': return
     case 'releases': return releases.load()
     case 'feedback': return feedback.load()
     case 'jobs': return jobs.load()
@@ -550,14 +557,16 @@ async function loadSection() {
     case 'catalog':
     case 'publish':
       return loadCatalog()
+    case 'reviews':
     case 'users': {
       const [users, tasks] = await Promise.all([
-        request<List<User>>('/api/admin/users' + pageParams()),
-        request<List<ReviewTask> & { fallbackReviewer?: ReviewFallback | null }>('/api/admin/review-tasks'),
+        request<List<User>>('/api/admin/users' + pageParams() + '&q=' + param(state.userQuery)),
+        state.section==='reviews'?request<List<ReviewTask> & { fallbackReviewer?: ReviewFallback | null }>('/api/admin/review-tasks'):undefined,
       ])
       state.users = users.items ?? []
-      state.reviewTasks = tasks.items ?? []
-      state.fallbackReviewer = tasks.fallbackReviewer ?? null
+      if(!state.users.some(u=>u.id===state.selectedUser))state.selectedUser=state.users[0]?.id??''
+      state.reviewTasks = tasks?.items ?? []
+      state.fallbackReviewer = tasks?.fallbackReviewer ?? null
       break
     }
     case 'ratings':
@@ -571,13 +580,9 @@ async function loadSection() {
 
 async function loadRating(id: string) {
   const rating = await request<Rating>('/api/ratings/' + param(id))
-  const [revision, reviewers] = await Promise.all([
-    request<NonNullable<typeof state.revision>>('/api/submissions/' + param(rating.submissionId)),
-    request<List<User>>('/api/admin/users?limit=100&offset=0'),
-  ])
+  const revision = await request<NonNullable<typeof state.revision>>('/api/submissions/' + param(rating.submissionId))
   state.rating = rating
   state.revision = revision
-  state.users = reviewers.items ?? []
 }
 
 async function openAdmin(user: User) {
@@ -586,8 +591,8 @@ async function openAdmin(user: User) {
     throw new Error('此账号没有管理员权限。学习课程请前往学生登录。')
   }
   state.user = user
-  state.section = 'catalog'
-  await loadCatalog()
+  state.section = location.hash === '#feedback' ? 'feedback' : 'home'
+  await loadSection()
 }
 
 async function loginUser(form: FormData) {
@@ -619,7 +624,12 @@ function signedOut() {
   feedback = new FeedbackAdmin()
   jobs = new JobAdmin()
   growth = new GrowthAdmin()
+  state.overview=null
+  state.userQuery=''
+  state.editContent=false
+  state.selectedUser=''
   state.user = null
+  state.choices=[]
   state.catalog = null
   state.drafts = null
   navigateCatalog('stages')
@@ -655,7 +665,7 @@ async function discardDraft(group: RecordGroup, id: string) {
     throw new Error('此草稿还有关联内容。请先处理这些记录，再撤销草稿。')
   }
   await request('/api/admin/draft-changes/' + group + '/' + param(id), 'DELETE')
-  await loadCatalog()
+  await loadSection()
   return '已撤销此草稿。'
 }
 
@@ -681,6 +691,7 @@ async function run(work: () => Promise<void | string>, source?: HTMLFormElement)
     state.busy = false
     app.removeAttribute('aria-busy')
     if (preserveForm) {
+      progress.scrollIntoView({block:"nearest"})
       progress.classList.add('failure')
       progress.setAttribute('role', 'alert')
       progress.textContent = state.notice
@@ -736,7 +747,7 @@ app.addEventListener('change', event => {
   if (!(select instanceof HTMLSelectElement) || select.form?.dataset.form !== 'entity') return
   if (select.name === 'rule-example') changeRuleExample(select.form)
   if (select.name === 'previewPlatform') previewMarkdown(select.form, selectedRecord(), 'refresh')
-  if (select.name === 'evaluation' || select.name === 'kind') {
+  if (select.name === 'evaluation' || select.name === 'kind' || select.name==='inputType') {
     if (select.name === 'kind') closePreviews(select.form)
     syncEvaluation(select.form)
     showRuleValidation(select.form)
@@ -777,6 +788,15 @@ app.addEventListener('click', event => {
     return
   }
   if (action === 'select-entity' && id === state.selected) return
+  if(action==='menu'){
+    const expanded=button.getAttribute('aria-expanded')!=='true'
+    button.setAttribute('aria-expanded',String(expanded))
+    app.querySelector('.sidebar nav')!.classList.toggle('expanded',expanded)
+    return
+  }
+  if (['open-child','select-entity','edit-entity','catalog-drill','create','create-micro'].includes(action??'') && innerWidth<=740) {
+    requestAnimationFrame(()=>app.querySelector('.editor')?.scrollIntoView({block:'start'}))
+  }
   if (action === 'catalog-scope' && (state.group === 'projects') === (button.dataset.group === 'projects')) return
   if (action === 'add-video' || action === 'remove-video') return changeVideoRows(button)
   if (action === 'markdown-preview' || action === 'preview-videos') return previewMarkdown(button.form!, selectedRecord(), action)
@@ -791,14 +811,25 @@ app.addEventListener('click', event => {
     if (state.section === 'feedback' && action?.startsWith('feedback-')) return feedback.action(button)
     if (state.section === 'releases' && action?.startsWith('release-')) return releases.action(button)
     if (state.section === 'growth' && (action?.startsWith('growth-') || action === 'job-back')) return growth.action(button)
-    if (action?.startsWith('job-')) return activeJobs()?.action(button, state.catalog?.upserts.projects ?? [])
+    if (action==='job-new') state.choices=(await request<List<Pick<Entity,'id'|'title'>>>('/api/admin/project-choices')).items
+    if (action?.startsWith('job-')) return activeJobs()?.action(button, state.choices)
     switch (action) {
       case 'section':
         if (state.section === 'growth') growth = new GrowthAdmin()
-        state.section = button.dataset.section as Section
+        state.section = (button.dataset.section ?? button.dataset.target) as Section
+        state.userQuery=''
+        state.selectedUser=''
+        state.editContent=false
+        if (state.selected==='@new') state.selected=''
+        if (state.section==='catalog')navigateCatalog(button.dataset.projects?'projects':'stages')
+        if (state.section==='feedback')feedback=new FeedbackAdmin(button.dataset.new?'new':'')
+        if (state.section === 'feedback' || location.hash === '#feedback') {
+          history.replaceState(null, '', location.pathname + location.search + (state.section === 'feedback' ? '#feedback' : ''))
+        }
         state.page = 0
         state.rating = null
         await loadSection()
+        window.scrollTo(0,0)
         break
       case 'refresh':
         await loadSection()
@@ -809,6 +840,10 @@ app.addEventListener('click', event => {
       case 'catalog-scope':
         if (button.dataset.group === 'projects') navigateCatalog('projects')
         else if (state.group === 'projects') navigateCatalog('stages')
+        break
+      case 'open-child':
+        if(state.group==='stages') navigateCatalog('tasks',state.selected,'',id)
+        else if(state.group==='tasks') navigateCatalog('courses',state.stageId,state.selected,id)
         break
       case 'catalog-drill': {
         const parent = selectedRecord()
@@ -830,11 +865,21 @@ app.addEventListener('click', event => {
           state.selected = '@new'
         }
         break
+      case 'edit-entity':
+        state.editContent=true
+        break
+      case 'cancel-edit':
+        state.editContent=false
+        reconcileCatalog()
+        if(state.selected==='@new') state.selected=scopedRows()[0]?.record.id??''
+        break
       case 'select-entity':
+        state.editContent=false
         if (scopedRows().some(row => row.record.id === id)) state.selected = id
         break
       case 'select-user':
         state.selectedUser = id
+        requestAnimationFrame(()=>app.querySelector<HTMLElement>('.profile-pane')?.focus({preventScroll:innerWidth>740}))
         break
       case 'unpublish':
         await request('/api/admin/drafts/' + state.group + '/' + param(state.selected), 'DELETE')
@@ -849,7 +894,7 @@ app.addEventListener('click', event => {
       }
       case 'publish': {
         const result = await request<Batch>('/api/admin/publish', 'POST')
-        await loadCatalog()
+        await loadSection()
         return result.toVersion === result.fromVersion ? '没有内容变更。' : '已发布公共课程 v' + result.toVersion + '。'
       }
       case 'select-rating':
@@ -915,10 +960,11 @@ app.addEventListener('submit', event => {
         return loginUser(values)
       case 'entity': {
         const record = {
-          ...readEntity(values, state.group, state, media),
+          ...readEntity(values, state.group, state, media, selectedRecord()),
           ...(state.group === 'tasks' && get(values, 'kind') === 'micro' ? { quiz: readMicro(form) } : readConfigForms(form)),
         }
         await request('/api/admin/drafts/' + state.group + '/' + param(record.id), 'PUT', record)
+        state.editContent=false
         state.selected = record.id
         await loadCatalog()
         return '草稿已保存。'
@@ -927,9 +973,15 @@ app.addEventListener('submit', event => {
         const file = values.get('file')
         if (!(file instanceof File) || !file.size || file.size > 4 * 1024 * 1024) throw new Error('请选择不超过 4 MiB 的课程 JSON 文件。')
         await request('/api/admin/content/import', 'POST', JSON.parse(await file.text()))
-        await loadCatalog()
+        await loadSection()
         return '已导入为草稿。'
       }
+      case 'user-search':
+        state.userQuery=get(values,'q')
+        state.page=0
+        state.selectedUser=''
+        await loadSection()
+        return
       case 'role':
         await request(user + '/role', 'PUT', { role: get(values, 'role') })
         await loadSection()
@@ -963,6 +1015,7 @@ app.addEventListener('submit', event => {
         await loadSection()
         return '已写入经验账本。'
       case 'assign':
+        if(values.getAll('reviewer').some(v=>!v))throw new Error('请选择所有评审人。')
         await request(rating + '/assign', 'POST', { reviewerIds: values.getAll('reviewer').map(value => String(value).trim()) })
         await loadSection()
         return '已分配独立评审。'

@@ -11,6 +11,7 @@ export type ReplaySubmission = {
   id: string
   userId: string
   taskId: string
+  taskTitle?: string
   taskVersion: number
   ruleVersion: number
   createdAt: string

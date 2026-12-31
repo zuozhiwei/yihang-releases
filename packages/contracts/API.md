@@ -93,10 +93,10 @@
 | 方法和路径 | 请求 | 响应 |
 | --- | --- | --- |
 | `GET /api/repositories/{scope}/{id}` | `scope` 为 `stage` 或 `project` | 200 `{scope,id,repository,directory}` |
-| `PUT /api/repositories/{scope}/{id}` | `{repository,directory?}` | 200 关联记录 |
+| `PUT /api/repositories/{scope}/{id}` | `{repository,directory?,previousRepository?}` | 200 关联记录。更换时可带原仓库地址，若已变更返回 409。历史提交不变。 |
 | `POST /api/submissions` | `{taskId,taskVersion,repository,commitSha?,directory,notes,aiNotes,idempotencyKey,selfTest?}` | 201 新建，200 同项重试，202 待 GitHub 核验或隔离复验 |
 | `GET /api/submissions?taskId=` | 可选任务筛选 | 200 本人的提交列表 |
-| `GET /api/submissions/{id}` | — | 200 提交详情 |
+| `GET /api/submissions/{id}` | — | 200 提交详情。本人尚未申请的专项作品在合格评审人不足时带 `ratingBlocked:true`。 |
 | `POST /api/submissions/{id}/verify` | 本人操作，无请求体 | 200 当前提交或重新排队的记录，同步核验暂不可用时 503 |
 | `GET /api/reviews` | 分页，可传 `focus` 将指定提交排在最前 | 200 当前分配给本人的普通任务提交，指定 ID 不扩大权限 |
 | `POST /api/submissions/{id}/review` | `{decision:"passed"\|"changes_requested",feedback,scores:{functionality?,quality,standards,understanding}}` | 200 `{reviewerId,reviewer,decision,feedback,createdAt,grade}` |
@@ -143,7 +143,7 @@ MySQL 关的 `replay.mode` 为 `student_mysql`。桌面端使用本机只读连�
 
 | 方法和路径 | 请求 | 响应 |
 | --- | --- | --- |
-| `POST /api/ratings` | `{submissionId}` | 201 评级轮次，对同一提交重复调用取得同一轮 |
+| `POST /api/ratings` | `{submissionId}` | 201 评级轮次，对同一提交重复调用取得同一轮。新申请按作品快照排除本人后，合格人数不足返回 409 `RATING_NOT_READY`，保留作品。 |
 | `GET /api/ratings` | 分页 | 200 本人和分配给本人的评级，管理员可查看全部 |
 | `GET /api/ratings/{id}` | — | 200 轮次、固定快照、已公开的评价和结果 |
 | `POST /api/ratings/{id}/score` | `{evidence,scores}` | 200 已记录的轮次状态 |
@@ -151,7 +151,7 @@ MySQL 关的 `replay.mode` 为 `student_mysql`。桌面端使用本机只读连�
 | `POST /api/admin/ratings/{id}/resolve` | `{reason,evidence,scores}` | 200 复核后的轮次 |
 | `POST /api/admin/ratings/{id}/revoke` | `{dimension,reason}` | 204 |
 
-轮次状态为 `awaiting_assignment`、`collecting`、`needs_review`、`effective`、`not_passed`、`revoked`。响应字段含 `id`、`submissionId`、`taskId`、`userId`、`status`、`requiredCount`、`receivedCount`、`createdAt`、`assigned` 和可选的 `resolution`。详情附上固定课程 `snapshot`，管理员能读取 `reviewerIds`。
+轮次状态为 `awaiting_assignment`、`collecting`、`needs_review`、`effective`、`not_passed`、`revoked`。响应字段含 `id`、`submissionId`、`taskId`、`userId`、`status`、`requiredCount`、`receivedCount`、`createdAt`、`assigned` 和可选的 `resolution`。详情附上固定课程 `snapshot`，管理员能读取 `reviewerIds`。待分配或收集期间，管理员还可读取 `candidates:[{id,username}]`，仅含具备快照所需全部资格且非申请人的候选者，空列表时可省略。
 
 专项项目要求 `kind` 和 `evaluation` 同为 `rating`，并提供评分标准。收集期间管理员可提交更新后的完整评审名单，保留已评分者，替换尚未评分的人员。每位新评审者须具备项目所有维度的资格。至少一个维度获得有效等级时，轮次显示为 `effective`。判断具体能力需查看每个维度的结论和撤销标记。全部已授等级被撤销后，轮次展示为 `revoked`，仍可查原有证据和评价。
 
@@ -303,15 +303,17 @@ managed 仅汇总教师发布或所在组的项目，最近活动只取这些项
 | `DELETE /api/admin/draft-changes/{group}/{id}` | — | 204 丢弃该条草稿操作 |
 | `POST /api/admin/content/import` | `content/seed/courses.json` 样式的分组文档 | 200 暂存后的草稿批次 |
 | `POST /api/admin/publish` | — | 200 实际发布变化，分配一次全局版本并记审计 |
-| `GET /api/admin/users` | 分页 | 200 账号记录、正式评审资格 `qualifications` 和授权的普通评审任务 ID 列表 `reviewTasks` |
+| `GET /api/admin/overview` | — | 200 工作台汇总 `{students,tasks,projects,drafts,feedback,waiting,ratings,required,fallback,fallbackRole,capacity}`。按近 90 天新反馈、未分配的普通作业、待分配或复核的评级轮次计数。`capacity` 按专项项目返回 `{id,title,dimensions,eligible,draft?}`，人数包含全部合格账号，申请时另排除本人。 |
+| `GET /api/admin/project-choices` | — | 200 已发布项目列表 `{items:[{id,title}]}`，不含正文 |
+| `GET /api/admin/users` | 分页，可选 `q` 按用户名片段筛选 | 200 账号记录、正式评审资格 `qualifications` 和授权的普通评审任务 ID 列表 `reviewTasks` |
 | `GET /api/admin/review-tasks` | 管理员 | 200 `{items:[{id,title,waiting,reviewers}],fallbackReviewer}`，含已发布人工任务、历史积压、已授权任务。waiting 为暂无评审人的数量。全站默认评审人返回 `{id,username}` 或 `null` |
 | `PUT /api/admin/review-fallback` | 管理员提交 `{reviewerId,previousId}`，未设置时旧 ID 为空字符串，取消时新 ID 为空字符串 | 204 设置、替换或取消全站默认评审人，同一事务内记录审计并重算待审普通作业。原设置已变化时返回 409 |
 | `PUT /api/admin/users/{id}/review-tasks` | 管理员提交 `{taskIds:[...]}`，空数组撤销 | 204 替换本人负责的关卡，记录审计并重新分配待审作业 |
-| `GET /api/admin/users/{id}/replays?limit=10` | 仅管理员，按 `limit` 和 `offset` 分页 | 200 `{items:[...]}`，仅含该学生有 `replay` 的提交摘要，省略 `snapshot`，按提交时间倒序 |
+| `GET /api/admin/users/{id}/replays?limit=10` | 仅管理员，按 `limit` 和 `offset` 分页 | 200 `{items:[...]}`，仅含该学生有 `replay` 的提交摘要，含快照标题 `taskTitle`，省略 `snapshot`，按提交时间倒序 |
 | `PUT /api/admin/users/{id}/role` | `{role}` | 204 |
 | `PUT /api/admin/users/{id}/qualifications` | `{dimensions:[...]}`，替换全部资格 | 204 |
 | `POST /api/admin/users/{id}/xp` | `{taskId,amount,reason,idempotencyKey}` | 204 账本调整，可按键重试 |
-| `GET /api/admin/audit` | 分页 | 200 `{items:[{id,actorId,action,target,detail,createdAt}]}` |
+| `GET /api/admin/audit` | 分页 | 200 `{items:[{id,actorId,actorName?,action,target,detail,createdAt}]}` |
 
 内容管理记录和固定评分标准的字段定义见 [Go 数据模型](../../internal/content/model.go)。发布时将草稿、下架标记、记录版本、课程全局版本和审计写入同一次 SQLite 事务。
 

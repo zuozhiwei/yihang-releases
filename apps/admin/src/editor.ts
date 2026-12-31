@@ -103,6 +103,7 @@ export function editedVideos(form: HTMLFormElement, data: FormData, previous?: E
   })
   const first = errors.findIndex(Boolean)
   if (first >= 0) {
+    sources[first].closest('details')?.setAttribute('open','')
     sources[first].focus()
     return
   }
@@ -166,15 +167,17 @@ export function entityForm(entity: Entity, group: RecordGroup, existing: boolean
     return choices
   }
   const work = group === 'tasks' || group === 'projects'
-  return `<div class="fields cols-2">
+  const basics=`<div class="fields cols-2">
     ${input('id', '记录 ID', entity.id, 'required pattern="[a-z][a-z0-9_\\-]{0,95}" ' + (existing ? 'readonly' : 'placeholder="例如 html-profile"'))}
     ${input('title', '名称', entity.title, 'required maxlength="180"')}
     ${input('order', '排序', entity.order, 'type="number" min="0" required')}
     ${group === 'projects' ? select('stageId', '学习阶段', entity.stageId, options(stages, entity.stageId)) : ''}
     ${group === 'tasks' ? select('projectId', '关联项目（可选）', entity.projectId, options(projects, entity.projectId)) : ''}
   </div>
-  ${area('summary', '简介', entity.summary)}
-  ${videoEditor(entity, group, existing)}
+  ${area('summary', '简介', entity.summary)}`
+  if(group==='stages')return basics
+  return `${basics}
+  <details class="editor-fold"><summary>教学视频${entity.videos?.length?' · '+entity.videos.length:''}</summary>${videoEditor(entity, group, existing)}</details>
   ${work ? `<fieldset><legend>${group === 'tasks' ? '关卡设置' : '学习与交付'}</legend>
     <div class="fields cols-2">
       ${select('kind', group === 'tasks' ? '关卡类型' : '项目类别', entity.kind,
@@ -184,19 +187,20 @@ export function entityForm(entity: Entity, group: RecordGroup, existing: boolean
       ${select('databaseDriver', '练习数据库', entity.databaseDriver, { '': '不适用', sqlite: 'SQLite', mysql: 'MySQL' })}
       ${input('directory', 'GitHub 交付目录', entity.directory, 'placeholder="独立项目根目录填 ."')}
       ${input('xp', '首次完成奖励 XP', entity.xp ?? 0, 'type="number" min="0" max="1000" required')}
-      ${input('tutorialXp', '首次阅读教程奖励 XP', entity.tutorialXp ?? 0, 'type="number" min="0" max="1000" required')}
+      ${group==='tasks'?input('tutorialXp', '首次阅读教程奖励 XP', entity.tutorialXp ?? 0, 'type="number" min="0" max="1000" required'):''}
     </div>
     <div data-full-task>
       <p class="editor-guide" id="grading-guide" role="status"></p>
       ${area('goal', '成果目标', entity.goal)}
-      <div class="fields cols-2">
-        ${Object.entries(lineFields).map(([key, label]) => area(key, label + '（每行一项）', lines(entity[key as keyof typeof lineFields]))).join('')}
-      </div>
+      <details class="editor-fold"><summary>要求、交付物和验收标准</summary><div class="fields cols-2">
+        ${Object.entries(lineFields).filter(([key])=>key!=='skills'||group==='projects').map(([key, label]) => area(key, label + '（每行一项）', lines(entity[key as keyof typeof lineFields]))).join('')}
+      </div></details>
     </div>
   </fieldset>` : ''}
+  <details class="editor-fold" data-full-task ${work?'':'open'}><summary>${group==='tasks'?'补充说明与资料':'正文与资料'}</summary>
   <fieldset data-full-task><legend>${group === 'tasks' ? '关卡补充说明' : '正文与资料'}</legend>
     ${area('markdown', group === 'courses' ? '课程正文（Markdown）' : '正文（Markdown）', entity.markdown, 12, 'spellcheck="false"')}
-    ${group === 'stages' ? '' : '<p class="editor-guide">想在段落之间播放视频？可直接在正文中插入 Bilibili、YouTube 或 Vimeo 的 iframe 代码，无需在「教学视频」中重复添加。</p>'}
+    <p class="editor-guide">想在段落之间播放视频？可直接在正文中插入 Bilibili、YouTube 或 Vimeo 的 iframe 代码，无需在「教学视频」中重复添加。</p>
     <details class="course-device-help">
       <summary>怎样让学生只看到本机操作？</summary>
       <p>通用内容照常写。系统专属步骤按下方示例分段，标记各占一行。学生端自动选择，你可以切换预览查看效果。</p>
@@ -216,13 +220,13 @@ export function entityForm(entity: Entity, group: RecordGroup, existing: boolean
     </div>
     <div id="markdown-preview" class="prose preview hidden"></div>
     ${area('resources', '资料外链（每行：名称 | HTTPS 地址）', links(entity.resources))}
-  </fieldset>
-  ${work ? `<fieldset data-full-task><legend>验收与 AI 政策</legend>
+  </fieldset></details>
+  ${work ? `<details data-full-task class="editor-fold"><summary>验收规则与 AI 政策</summary><fieldset data-full-task><legend>验收与 AI 政策</legend>
     ${select('aiPolicy', 'AI 政策', entity.aiPolicy, { restricted: '限制 AI 使用', encouraged: '鼓励 AI 使用' })}
     ${area('aiScope', '使用范围及披露要求', entity.aiScope)}
     ${area('contract', '接口与交付契约（Markdown）', entity.contract, 5)}
     ${ruleField(entity, group)}
-  </fieldset>` : ''}
+  </fieldset></details>` : ''}
   ${configForms(entity, group, tasks)}`
 }
 
@@ -240,6 +244,11 @@ export function syncEvaluation(form: HTMLFormElement) {
   if (special) evaluation.value = kind.value
   else if (kind.value === 'manual') evaluation.value = 'manual'
   else if (!evaluation.value || ['rating', 'micro'].includes(evaluation.value)) evaluation.value = evaluation.dataset.previous || 'manual'
+  const rubric = form.querySelector<HTMLFieldSetElement>('[data-config-editor=rubric]')
+  if(rubric)rubric.disabled=rubric.hidden=evaluation.value!=='rating'
+  const database = form.querySelector<HTMLSelectElement>('[name=databaseDriver]')
+  const inputKind = form.querySelector<HTMLSelectElement>('[name=inputType]')?.value ?? kind.value
+  if(database)database.closest('label')!.hidden=inputKind!=='database'
   const editor = form.querySelector<HTMLFieldSetElement>('[data-micro-editor]')
   if (!editor) return
   form.querySelector<HTMLElement>('[data-task-video]')!.hidden = micro
@@ -250,11 +259,11 @@ export function syncEvaluation(form: HTMLFormElement) {
   directory.closest('label')!.querySelector('span')!.textContent = local ? '建议练习目录（可选）' : 'GitHub 交付目录'
   directory.placeholder = local ? '例如 file-workspace' : '例如 html-profile'
   form.querySelector<HTMLElement>('[data-submission-guide]')!.hidden = local
-  for (const block of form.querySelectorAll<HTMLElement>('[data-full-task], [data-config-editor]')) {
+  for (const block of form.querySelectorAll<HTMLElement>('[data-full-task], [data-config-editor=milestones]')) {
     block.hidden = micro
     if (block instanceof HTMLFieldSetElement) block.disabled = micro
   }
-  for (const name of ['projectId', 'databaseDriver', 'directory', 'tutorialXp']) {
+  for (const name of ['projectId', 'directory', 'tutorialXp']) {
     const field = form.querySelector<HTMLInputElement | HTMLSelectElement>('[name=' + name + ']')!
     field.disabled = micro
     field.closest('label')!.hidden = micro
@@ -269,12 +278,13 @@ function parseLinks(form: FormData, key: string): Link[] {
   })
 }
 
-export function readEntity(form: FormData, group: RecordGroup, parents: { stageId: string; taskId: string }, media: Pick<Entity, 'videos'>): Entity {
+export function readEntity(form: FormData, group: RecordGroup, parents: { stageId: string; taskId: string }, media: Pick<Entity, 'videos'>, previous?:Entity): Entity {
   const record: Entity = { id: get(form, 'id'), title: get(form, 'title'), order: Number(get(form, 'order')) }
   if (group === 'projects') record.stageId = get(form, 'stageId')
   if (group === 'tasks' || group === 'courses') record.stageId = parents.stageId
   if (group === 'courses') record.taskId = parents.taskId
   record.summary = get(form, 'summary')
+  if(group==='stages')return {...record, markdown:previous?.markdown,resources:previous?.resources,videos:previous?.videos}
   if (media.videos?.length) record.videos = media.videos
   if (group === 'tasks' && get(form, 'kind') === 'micro') {
     return { ...record, kind: 'micro', evaluation: 'micro', xp: Number(get(form, 'xp')) }
@@ -289,7 +299,10 @@ export function readEntity(form: FormData, group: RecordGroup, parents: { stageI
       record[key] = split(get(form, key))
     }
     record.xp = Number(get(form, 'xp'))
-    record.tutorialXp = Number(get(form, 'tutorialXp'))
+    record.tutorialXp = group==='tasks'?Number(get(form, 'tutorialXp')):previous?.tutorialXp
+    if(group==='tasks') record.skills=previous?.skills
+    if(record.evaluation!=='rating')record.rubric=previous?.rubric
+    if((record.inputType||record.kind)!=='database')record.databaseDriver=previous?.databaseDriver??''
     const rule = validateRule(get(form, 'rule'), record.evaluation ?? '')
     if (rule.error) throw new Error(rule.error)
     record.rule = rule.value

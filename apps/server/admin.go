@@ -21,11 +21,11 @@ func (a *app) users(w http.ResponseWriter, r *http.Request, _ user) error {
 	var items []adminUser
 	err := mutation(ctx, a.db, func(tx *sql.Tx) error {
 		ids, err := readRows(ctx, tx, `SELECT id FROM users WHERE role<>'guest' AND merged_into IS NULL
-			ORDER BY username,id LIMIT ? OFFSET ?`, func(rows *sql.Rows) (string, error) {
+			AND instr(lower(username),lower(?))>0 ORDER BY username,id LIMIT ? OFFSET ?`, func(rows *sql.Rows) (string, error) {
 			var id string
 			err := rows.Scan(&id)
 			return id, err
-		}, limit, offset)
+		}, strings.TrimSpace(r.URL.Query().Get("q")), limit, offset)
 		if err != nil {
 			return err
 		}
@@ -200,6 +200,7 @@ func (a *app) adjustXP(w http.ResponseWriter, r *http.Request, u user) error {
 }
 
 type auditEntry struct {
+	ActorName string `json:"actorName,omitempty"`
 	ID        int64  `json:"id"`
 	ActorID   string `json:"actorId"`
 	Action    string `json:"action"`
@@ -210,10 +211,11 @@ type auditEntry struct {
 
 func (a *app) audit(w http.ResponseWriter, r *http.Request, _ user) error {
 	limit, offset := pagination(r)
-	items, err := readRows(r.Context(), a.db, "SELECT id,COALESCE(actor_id,''),action,target,detail,created_at FROM audit ORDER BY id DESC LIMIT ? OFFSET ?",
+	items, err := readRows(r.Context(), a.db, `SELECT a.id,COALESCE(a.actor_id,''),COALESCE(u.username,''),a.action,a.target,a.detail,a.created_at
+        FROM audit a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT ? OFFSET ?`,
 		func(rows *sql.Rows) (auditEntry, error) {
 			var v auditEntry
-			err := rows.Scan(&v.ID, &v.ActorID, &v.Action, &v.Target, &v.Detail, &v.CreatedAt)
+			err := rows.Scan(&v.ID, &v.ActorID, &v.ActorName, &v.Action, &v.Target, &v.Detail, &v.CreatedAt)
 			return v, err
 		}, limit, offset)
 	if err != nil {

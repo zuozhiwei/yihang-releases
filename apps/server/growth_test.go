@@ -425,13 +425,13 @@ func TestGrowthRatingEvidenceIsPrivate(t *testing.T) {
 	}
 	input := sampleSubmission("library-rating", "growth-rating-work", "https://github.com/student/rated-library", "")
 	sub := submitTestProject(t, w.a, w.h, w.member.Token, input)
-	round := expect[rating](t, api(w.h, "POST", "/api/ratings", w.member.Token, jobPayload{"submissionId": sub.ID}), 201)
 	reviewers := []loginResult{w.leader, w.outsider, w.admin}
 	ids := []string{}
 	for _, r := range reviewers {
 		ids = append(ids, r.User.ID)
 		expect[any](t, api(w.h, "PUT", "/api/admin/users/"+r.User.ID+"/qualifications", w.admin.Token, jobPayload{"dimensions": dimensions}), 204)
 	}
+	round := expect[rating](t, api(w.h, "POST", "/api/ratings", w.member.Token, jobPayload{"submissionId": sub.ID}), 201)
 	ratingPath := "/api/admin/ratings/" + round.ID
 	expect[rating](t, api(w.h, "POST", ratingPath+"/assign", w.admin.Token, jobPayload{"reviewerIds": ids}), 200)
 	task, err := w.a.courses.Snapshot(t.Context(), input.TaskID, 1)

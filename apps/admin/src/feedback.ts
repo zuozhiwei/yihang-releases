@@ -16,6 +16,7 @@ export class FeedbackAdmin {
   private data?:Page
   private filters:Record<string,string>={status:'',kind:'',version:'',platform:''}
 
+  constructor(status:Status|''=''){this.filters.status=status}
   async load(){
     const q=new URLSearchParams({...this.filters,limit:String(pageSize),offset:String(this.page*pageSize)})
     this.data=await request<Page>(endpoint+'?'+q)
@@ -32,6 +33,7 @@ export class FeedbackAdmin {
   }
   async action(button:HTMLButtonElement){
     const {action,id,status}=button.dataset
+    if(action==='feedback-tab')return this.filter('status',status??'')
     if(action==='feedback-prev')this.page=Math.max(0,this.page-1)
     else if(action==='feedback-next')this.page++
     else if(action==='feedback-status'&&id&&status&&Object.hasOwn(states,status)){
@@ -57,7 +59,7 @@ export class FeedbackAdmin {
       <p class="issue-meta">${info}${r.kind==='manual'?'':' · '+esc(date(r.occurredAt))+' 发生'}</p>
       ${r.description?`<p class="issue-body">${esc(r.description)}</p>`:''}
       ${r.frames?.length?`<details><summary>错误位置 · ${esc(r.frames[0])}</summary><pre>${esc(r.frames.join('\n'))}</pre></details>`:''}
-      <div class="form-actions">${next.map(s=>`<button class="button small" data-action="feedback-status" data-id="${esc(r.id)}" data-status="${s}">${s==='resolved'?'标为已解决':s==='new'?'重新打开':'开始排查'}</button>`).join('')}</div>
+      <div class="form-actions">${next.map(s=>`<button class="button small ${s===next[0]?'primary':''}" data-action="feedback-status" data-id="${esc(r.id)}" data-status="${s}">${s==='resolved'?'标为已解决':s==='new'?'重新打开':'开始排查'}</button>`).join('')}</div>
     </article>`
   }
   view(){
@@ -65,10 +67,14 @@ export class FeedbackAdmin {
     const {total,items,versions}=this.data
     const last=Math.max(1,Math.ceil(total/pageSize))
     return `<section class="panel feedback-inbox">
-      <div class="panel-heading"><div><h2>问题反馈 · ${total}</h2>
-        <p>选择「手动反馈」查看用户意见和建议。反馈保留 90 天。</p></div></div>
-      <div class="issue-filters">${this.select('status','状态',states)}${this.select('kind','类型',reportKinds)}
-        ${this.select('platform','平台',reportPlatforms)}${this.select('version','程序版本',Object.fromEntries(versions.map(v=>[v,'v'+v])))}</div>
+      <div class="panel-heading"><div><h2>收件箱 · ${total}</h2><p>用户建议与异常报告保留 90 天。</p></div></div>
+      <div class="inbox-tabs tabs" role="group" aria-label="处理状态">
+        ${Object.entries({'':'全部',...states}).map(([k,v])=>`<button data-action="feedback-tab" data-status="${k}" aria-pressed="${this.filters.status===k}">${v}</button>`).join('')}
+      </div>
+      <details class="inbox-more" ${this.filters.kind||this.filters.platform||this.filters.version?'open':''}>
+        <summary>按类型、平台或版本筛选</summary>
+        <div class="issue-filters">${this.select('kind','类型',reportKinds)}${this.select('platform','平台',reportPlatforms)}${this.select('version','程序版本',Object.fromEntries(versions.map(v=>[v,'v'+v])))}</div>
+      </details>
       ${items.length?items.map(i=>this.row(i)).join(''):'<div class="empty">当前没有符合条件的反馈。</div>'}
       ${last>1?`<div class="issue-pager"><button data-action="feedback-prev" class="button small" ${!this.page?'disabled':''}>上一页</button>
         ${this.page+1} / ${last}<button data-action="feedback-next" class="button small" ${this.page+1>=last?'disabled':''}>下一页</button></div>`:''}
